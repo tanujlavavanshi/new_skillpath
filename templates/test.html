@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+{% block title %}Diagnostic Assessment — {{ p.role }} | SkillPath{% endblock %}
+
+{% block content %}
+<div class="container-narrow" style="margin: 10px auto 48px;">
+  <div style="margin-bottom:18px;" data-reveal>
+    <span class="badge badge-gold" style="margin-bottom:8px;">Step 2 of 2 &middot; Calibrated Diagnostic</span>
+    <h1 style="font-size: clamp(1.9rem, 3.4vw, 2.5rem); margin-bottom:6px;">
+      {{ p.role }} <span style="color:var(--gold-300); font-style:italic;">at {{ p.company }}</span>
+    </h1>
+    <p style="color:var(--ink-muted); font-size:14.5px; margin:0;">
+      Answer each question and mark your confidence honestly. High-confidence errors flag hidden blind spots for priority spaced repetition.
+    </p>
+  </div>
+
+  <!-- Sticky Progress Pill -->
+  <div class="test-sticky-bar">
+    <div style="min-width:130px;">
+      <div style="font-size:11px; text-transform:uppercase; letter-spacing:0.1em; color:var(--gold-600); font-weight:700;">Progress</div>
+      <div class="mono" style="font-size:14px; font-weight:700; color:var(--navy-950);" id="answeredCounter">0 / {{ qs|length }} answered</div>
+    </div>
+    <div class="progress-track">
+      <div class="progress-fill" id="testProgressFill"></div>
+    </div>
+    <div class="mono" style="font-size:13px; color:var(--navy-800); font-weight:600;" id="elapsedTimer">00:00</div>
+  </div>
+
+  <form method="post" id="testForm">
+    <input type="hidden" name="test_id" value="{{ test_id }}">
+
+    {% set letters = ['A', 'B', 'C', 'D'] %}
+    {% for qq in qs %}
+      {% set q_idx = loop.index0 %}
+      <article class="card q-card" data-q-index="{{ q_idx }}" data-reveal>
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
+          <span class="badge badge-beige">Q{{ loop.index }} &middot; {{ qq.skill }}</span>
+          <div style="display:flex; align-items:center; gap:8px;">
+            <span style="font-size:12px; color:var(--ink-muted); font-weight:600;">Confidence:</span>
+            <div class="conf-toggle">
+              <label class="conf-opt">
+                <input type="radio" name="c{{ q_idx }}" value="Low" checked>
+                <span>Low / Guessing</span>
+              </label>
+              <label class="conf-opt">
+                <input type="radio" name="c{{ q_idx }}" value="High">
+                <span>High / Sure</span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <h3 style="font-family:var(--font-sans); font-size:17px; font-weight:600; color:var(--navy-950); line-height:1.45;">
+          {{ qq.q }}
+        </h3>
+
+        <div class="opt-list">
+          {% for opt in qq.options %}
+            <div class="opt-item">
+              <input type="radio" id="q{{ q_idx }}_o{{ loop.index0 }}" name="a{{ q_idx }}" value="{{ loop.index0 }}">
+              <label class="opt-label" for="q{{ q_idx }}_o{{ loop.index0 }}">
+                <span class="opt-key">{{ letters[loop.index0] if loop.index0 < 4 else loop.index }}</span>
+                <span>{{ opt }}</span>
+              </label>
+            </div>
+          {% endfor %}
+        </div>
+      </article>
+    {% endfor %}
+
+    <div class="card card-sand" style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:16px;" data-reveal>
+      <div>
+        <strong style="display:block; color:var(--navy-950);">Ready to build your Readiness Report?</strong>
+        <span style="font-size:13.5px; color:var(--ink-muted);">You will get an answer-by-answer review, calibration score, and scroll-animated roadmap.</span>
+      </div>
+      <button type="submit" class="btn btn-primary">Submit &amp; Build My Roadmap &rarr;</button>
+    </div>
+  </form>
+</div>
+
+<div class="loading-overlay" id="testLoading">
+  <div class="card card-navy loading-card">
+    <div class="spinner-ring"></div>
+    <h2 style="font-size:1.7rem; margin-bottom:8px;">Analyzing Your Readiness</h2>
+    <p style="color:var(--beige-200); font-size:14px; margin:0;">
+      Evaluating topic mastery, detecting calibration blind spots, verifying study links, and plotting your journey...
+    </p>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  const total = {{ qs|length }};
+  const counterEl = document.getElementById("answeredCounter");
+  const fillEl = document.getElementById("testProgressFill");
+  const timerEl = document.getElementById("elapsedTimer");
+  const startedAt = Date.now();
+
+  setInterval(() => {
+    const secs = Math.floor((Date.now() - startedAt) / 1000);
+    const mm = String(Math.floor(secs / 60)).padStart(2, "0");
+    const ss = String(secs % 60).padStart(2, "0");
+    timerEl.textContent = `${mm}:${ss}`;
+  }, 1000);
+
+  function refreshProgress() {
+    let answered = 0;
+    document.querySelectorAll(".q-card").forEach((card) => {
+      const idx = card.dataset.qIndex;
+      const checked = card.querySelector(`input[name="a${idx}"]:checked`);
+      card.classList.toggle("answered", Boolean(checked));
+      if (checked) answered += 1;
+    });
+    counterEl.textContent = `${answered} / ${total} answered`;
+    fillEl.style.width = `${Math.round((100 * answered) / Math.max(1, total))}%`;
+  }
+
+  document.querySelectorAll('.opt-item input[type="radio"]').forEach((input) => {
+    input.addEventListener("change", refreshProgress);
+  });
+
+  document.getElementById("testForm").addEventListener("submit", () => {
+    document.getElementById("testLoading").classList.add("active");
+  });
+})();
+</script>
+{% endblock %}

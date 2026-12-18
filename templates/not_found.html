@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Report Unavailable — SkillPath{% endblock %}
+
+{% block content %}
+<div class="container-narrow" style="margin: 54px auto; text-align:center;">
+  <div class="card" style="max-width:520px; margin:0 auto;" data-reveal>
+    <span class="badge badge-beige" style="margin-bottom:14px;">404 — Private or Missing</span>
+    <h1 style="font-size:2.3rem; margin-bottom:12px;">This report is locked or missing.</h1>
+    <p style="color:var(--ink-muted); margin-bottom:24px;">
+      The owner may have set this report back to private, or the share token is invalid.
+    </p>
+    <a href="{{ url_for('home') }}" class="btn btn-primary">Return to SkillPath</a>
+  </div>
+</div>
+{% endblock %}

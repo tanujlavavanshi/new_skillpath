@@ -1,0 +1,72 @@
+﻿{% extends "admin/base_admin.html" %}
+{% block title %}Reports Moderation — Admin Console{% endblock %}
+{% block page_title %}Reports Moderation{% endblock %}
+
+{% block content %}
+<div class="adm-privacy-note">
+  <strong>Privacy Enforcement:</strong> Private reports only expose metadata (role, company, score, date). Only reports marked <em>Shared</em> can be opened for moderation.
+</div>
+
+<div class="adm-card">
+  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; flex-wrap:wrap; gap:10px;">
+    <div style="display:flex; gap:8px;">
+      <a href="{{ url_for('admin_reports', filter='all') }}" class="adm-btn adm-btn-sm {% if filt == 'all' %}adm-btn-primary{% else %}adm-btn-outline{% endif %}">All Reports ({{ counts.all }})</a>
+      <a href="{{ url_for('admin_reports', filter='shared') }}" class="adm-btn adm-btn-sm {% if filt == 'shared' %}adm-btn-primary{% else %}adm-btn-outline{% endif %}">Shared Only ({{ counts.shared }})</a>
+    </div>
+  </div>
+
+  <div class="adm-table-wrap">
+    <table class="adm-table">
+      <thead>
+        <tr>
+          <th>User</th>
+          <th>Target Role &amp; Company</th>
+          <th>Readiness</th>
+          <th>Visibility</th>
+          <th>Created</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in reports %}
+          <tr>
+            <td>
+              <div style="font-weight:600;">{{ r.user_name }}</div>
+              <div style="font-size:12px; color:var(--adm-muted);">{{ r.user_email }}</div>
+            </td>
+            <td><strong>{{ r.role }}</strong> at {{ r.company }}</td>
+            <td class="adm-mono">{{ r.pct }}%</td>
+            <td>
+              {% if r.shared %}
+                <span class="adm-badge adm-badge-emerald">Shared Publicly</span>
+              {% else %}
+                <span class="adm-badge adm-badge-slate">Private</span>
+              {% endif %}
+            </td>
+            <td class="adm-mono" style="font-size:12px; color:var(--adm-muted);">{{ r.created }}</td>
+            <td>
+              <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                {% if r.shared %}
+                  <a href="{{ url_for('report', token=r.token) }}" target="_blank" class="adm-btn adm-btn-sm adm-btn-outline">Inspect</a>
+                  <form method="post" action="{{ url_for('admin_report_action', rid=r.id) }}" style="margin:0;">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                    <input type="hidden" name="action" value="unshare">
+                    <button type="submit" class="adm-btn adm-btn-sm adm-btn-amber">Unshare</button>
+                  </form>
+                {% endif %}
+                <form method="post" action="{{ url_for('admin_report_action', rid=r.id) }}" style="margin:0;" onsubmit="return confirm('Permanently delete this report?');">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                  <input type="hidden" name="action" value="delete">
+                  <button type="submit" class="adm-btn adm-btn-sm adm-btn-rose">Delete</button>
+                </form>
+              </div>
+            </td>
+          </tr>
+        {% else %}
+          <tr><td colspan="6" style="color:var(--adm-muted);">No reports found.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

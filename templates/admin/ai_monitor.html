@@ -1,0 +1,60 @@
+﻿{% extends "admin/base_admin.html" %}
+{% block title %}AI Monitor — Admin Console{% endblock %}
+{% block page_title %}Gemini AI Monitor{% endblock %}
+
+{% block content %}
+<div class="adm-grid-4" style="margin-bottom:20px;">
+  <div class="adm-card">
+    <div class="adm-kpi-label">Total AI Calls</div>
+    <div class="adm-kpi-val" style="color:var(--adm-sky);">{{ stats.total }}</div>
+  </div>
+  <div class="adm-card">
+    <div class="adm-kpi-label">Success Rate</div>
+    <div class="adm-kpi-val" style="color:var(--adm-emerald);">{{ stats.success_rate }}%</div>
+  </div>
+  <div class="adm-card">
+    <div class="adm-kpi-label">Avg Latency</div>
+    <div class="adm-kpi-val" style="color:var(--adm-amber);">{{ stats.avg_latency }}ms</div>
+  </div>
+  <div class="adm-card">
+    <div class="adm-kpi-label">Quota / 429 Errors</div>
+    <div class="adm-kpi-val" style="color:var(--adm-rose);">{{ stats.quota_errors }}</div>
+  </div>
+</div>
+
+<div class="adm-card">
+  <h2 style="margin:0 0 14px; font-size:1rem;">Recent AI API Call Log (Last 100)</h2>
+  <div class="adm-table-wrap">
+    <table class="adm-table">
+      <thead>
+        <tr>
+          <th>Timestamp</th>
+          <th>Action</th>
+          <th>Model</th>
+          <th>Status</th>
+          <th>Latency</th>
+          <th>Error Details</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for l in logs %}
+          <tr>
+            <td class="adm-mono" style="font-size:12px; color:var(--adm-muted);">{{ l.created_at }}</td>
+            <td><strong>{{ l.action }}</strong></td>
+            <td class="adm-mono" style="font-size:12px;">{{ l.model }}</td>
+            <td>
+              <span class="adm-badge {% if l.status == 'success' %}adm-badge-emerald{% else %}adm-badge-rose{% endif %}">
+                {{ l.status }}
+              </span>
+            </td>
+            <td class="adm-mono">{{ l.latency_ms }}ms</td>
+            <td style="font-size:12px; color:#fda4af; max-width:340px; word-break:break-word;">{{ l.error_msg or '—' }}</td>
+          </tr>
+        {% else %}
+          <tr><td colspan="6" style="color:var(--adm-muted);">No AI calls logged yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

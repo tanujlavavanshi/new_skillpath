@@ -1,0 +1,78 @@
+﻿{% extends "base.html" %}
+{% block title %}Daily Revision Quiz — SkillPath{% endblock %}
+
+{% block content %}
+<div class="container-narrow" style="margin: 18px auto 48px;">
+  <div style="display:flex; justify-content:space-between; align-items:flex-end; flex-wrap:wrap; gap:14px; margin-bottom:22px;" data-reveal>
+    <div>
+      <span class="badge badge-gold" style="margin-bottom:8px;">Forgetting-Aware Spaced Repetition</span>
+      <h1 style="font-size: clamp(1.9rem, 3.5vw, 2.6rem); margin-bottom:4px;">Daily Revision Drill</h1>
+      <p style="color:var(--ink-muted); margin:0; font-size:14.5px;">
+        Targeted recall questions drawn from your past wrong &amp; overconfident answers.
+      </p>
+    </div>
+    <div class="card" style="padding:12px 18px; text-align:center;">
+      <div style="font-size:11px; text-transform:uppercase; letter-spacing:0.06em; color:var(--ink-muted); font-weight:700;">Current Streak</div>
+      <div class="font-display" style="font-size:1.8rem; color:var(--gold-600); line-height:1.1;">{{ streak }} day{{ '' if streak == 1 else 's' }}</div>
+    </div>
+  </div>
+
+  {% if results %}
+    <div class="card card-navy" style="margin-bottom:22px;" data-reveal>
+      <h2 style="margin-bottom:6px;">Revision Complete: {{ results.correct }}/{{ results.total }} Correct</h2>
+      <p style="color:var(--beige-200); margin:0;">Your streak is now <strong>{{ streak }} day{{ '' if streak == 1 else 's' }}</strong>. Review the explanations below to lock in recall.</p>
+    </div>
+    <div style="display:grid; gap:14px;">
+      {% for item in results['items'] %}
+        <div class="card" style="border-left:4px solid {% if item.ok %}var(--sage-600){% else %}var(--terracotta-600){% endif %};">
+          <div style="display:flex; justify-content:space-between; margin-bottom:6px;">
+            <span class="badge badge-beige">{{ item.skill }}</span>
+            <span class="badge {% if item.ok %}badge-sage{% else %}badge-terracotta{% endif %}">{{ 'Correct' if item.ok else 'Needs Review' }}</span>
+          </div>
+          <p style="font-weight:600; margin-bottom:8px;">{{ item.q }}</p>
+          <p style="font-size:13.5px; color:var(--sage-600); margin-bottom:4px;"><strong>Answer:</strong> {{ item.options[item.answer] }}</p>
+          {% if item.why %}
+            <p style="font-size:13px; color:var(--ink-muted); margin:0;">{{ item.why }}</p>
+          {% endif %}
+        </div>
+      {% endfor %}
+    </div>
+    <div style="margin-top:20px; display:flex; gap:10px;">
+      <a href="{{ url_for('flashcards') }}" class="btn btn-gold">Practice Flashcards</a>
+      <a href="{{ url_for('history') }}" class="btn btn-outline">Back to History</a>
+    </div>
+  {% elif questions %}
+    <form method="post" style="display:grid; gap:16px;">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      {% for qq in questions %}
+        {% set q_idx = loop.index0 %}
+        <input type="hidden" name="q_payload_{{ q_idx }}" value="{{ qq.payload }}">
+        <div class="card" data-reveal>
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+            <span class="badge badge-beige">{{ qq.skill }}</span>
+            <span class="mono" style="font-size:12px; color:var(--ink-muted);">Question {{ loop.index }} of {{ questions|length }}</span>
+          </div>
+          <p style="font-weight:600; font-size:15.5px; margin-bottom:12px;">{{ qq.q }}</p>
+          <div style="display:grid; gap:8px;">
+            {% for opt in qq.options %}
+              <label style="display:flex; align-items:center; gap:10px; padding:10px 12px; border:1px solid var(--beige-300); border-radius:10px; cursor:pointer;">
+                <input type="radio" name="a{{ q_idx }}" value="{{ loop.index0 }}" required>
+                <span>{{ opt }}</span>
+              </label>
+            {% endfor %}
+          </div>
+        </div>
+      {% endfor %}
+      <div>
+        <button type="submit" class="btn btn-gold">Submit Daily Revision</button>
+      </div>
+    </form>
+  {% else %}
+    <div class="card">
+      <h2 style="font-size:1.5rem; margin-bottom:8px;">No revision items yet</h2>
+      <p style="color:var(--ink-muted); margin-bottom:16px;">Take a diagnostic assessment first so SkillPath can build your personalized spaced-repetition queue from any blind spots.</p>
+      <a href="{{ url_for('setup') }}" class="btn btn-gold">Start Diagnostic</a>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

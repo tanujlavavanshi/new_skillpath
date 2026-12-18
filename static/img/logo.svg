@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="sp-bg" x1="6" y1="6" x2="58" y2="58" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#15284A"/>
+      <stop offset="100%" stop-color="#091326"/>
+    </linearGradient>
+    <linearGradient id="sp-gold" x1="16" y1="46" x2="48" y2="16" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#EFE6D5"/>
+      <stop offset="55%" stop-color="#D4B47C"/>
+      <stop offset="100%" stop-color="#F7F3EB"/>
+    </linearGradient>
+  </defs>
+  <rect x="3" y="3" width="58" height="58" rx="16" fill="url(#sp-bg)" stroke="#C5A46D" stroke-opacity="0.45" stroke-width="1.5"/>
+  <!-- Subtle compass horizon -->
+  <path d="M14 44 C22 44, 23 33, 31 33 C39 33, 39 20, 48 18" stroke="url(#sp-gold)" stroke-width="3.2" stroke-linecap="round"/>
+  <!-- Secondary guide arc -->
+  <path d="M17 22 C24 22, 29 28, 33 34" stroke="#E2D3B8" stroke-opacity="0.32" stroke-width="1.8" stroke-linecap="round" stroke-dasharray="2.5 3.5"/>
+  <!-- Origin & waypoint nodes -->
+  <circle cx="14" cy="44" r="3" fill="#E2D3B8"/>
+  <circle cx="31" cy="33" r="2.6" fill="#0D1B34" stroke="#D4B47C" stroke-width="2"/>
+  <!-- Summit North-Star beacon -->
+  <path d="M48 11 L50.2 15.8 L55 18 L50.2 20.2 L48 25 L45.8 20.2 L41 18 L45.8 15.8 Z" fill="#D4B47C"/>
+</svg>

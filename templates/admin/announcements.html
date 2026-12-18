@@ -1,0 +1,75 @@
+﻿{% extends "admin/base_admin.html" %}
+{% block title %}Announcements — Admin Console{% endblock %}
+{% block page_title %}System Announcements{% endblock %}
+
+{% block content %}
+<div class="adm-card" style="margin-bottom:20px;">
+  <h2 style="margin:0 0 12px; font-size:1rem;">Publish New User Banner</h2>
+  <form method="post" style="display:grid; gap:12px;">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <input type="hidden" name="action" value="create">
+    <div class="adm-grid-2">
+      <div>
+        <label style="display:block; font-size:12px; color:var(--adm-muted); margin-bottom:5px;">Title</label>
+        <input type="text" name="title" placeholder="e.g., Scheduled Maintenance or New Feature" class="adm-input" required>
+      </div>
+      <div>
+        <label style="display:block; font-size:12px; color:var(--adm-muted); margin-bottom:5px;">Banner Style</label>
+        <select name="level" class="adm-select">
+          <option value="info">Info (Indigo/Navy)</option>
+          <option value="success">Success (Emerald)</option>
+          <option value="warning">Warning (Amber)</option>
+        </select>
+      </div>
+    </div>
+    <div>
+      <label style="display:block; font-size:12px; color:var(--adm-muted); margin-bottom:5px;">Message</label>
+      <input type="text" name="message" placeholder="Message shown at the top of the user platform..." class="adm-input" required>
+    </div>
+    <div>
+      <button type="submit" class="adm-btn adm-btn-primary">Publish Announcement</button>
+    </div>
+  </form>
+</div>
+
+<div class="adm-card">
+  <h2 style="margin:0 0 12px; font-size:1rem;">All Announcements</h2>
+  <div class="adm-table-wrap">
+    <table class="adm-table">
+      <thead><tr><th>Title</th><th>Message</th><th>Level</th><th>Status</th><th>Actions</th></tr></thead>
+      <tbody>
+        {% for a in items %}
+          <tr>
+            <td><strong>{{ a.title }}</strong></td>
+            <td style="color:var(--adm-muted);">{{ a.message }}</td>
+            <td><span class="adm-badge adm-badge-indigo">{{ a.level }}</span></td>
+            <td>
+              <span class="adm-badge {% if a.active %}adm-badge-emerald{% else %}adm-badge-slate{% endif %}">
+                {{ 'Active' if a.active else 'Hidden' }}
+              </span>
+            </td>
+            <td>
+              <div style="display:flex; gap:6px;">
+                <form method="post" style="margin:0;">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                  <input type="hidden" name="action" value="toggle">
+                  <input type="hidden" name="aid" value="{{ a.id }}">
+                  <button type="submit" class="adm-btn adm-btn-sm adm-btn-outline">{{ 'Hide' if a.active else 'Show' }}</button>
+                </form>
+                <form method="post" style="margin:0;">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                  <input type="hidden" name="action" value="delete">
+                  <input type="hidden" name="aid" value="{{ a.id }}">
+                  <button type="submit" class="adm-btn adm-btn-sm adm-btn-rose">Delete</button>
+                </form>
+              </div>
+            </td>
+          </tr>
+        {% else %}
+          <tr><td colspan="5" style="color:var(--adm-muted);">No announcements yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

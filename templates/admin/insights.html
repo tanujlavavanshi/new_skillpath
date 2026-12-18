@@ -1,0 +1,87 @@
+﻿{% extends "admin/base_admin.html" %}
+{% block title %}Skill Insights — Admin Console{% endblock %}
+{% block page_title %}Skill &amp; Calibration Insights{% endblock %}
+
+{% block content %}
+<div class="adm-grid-2" style="margin-bottom:20px;">
+  <div class="adm-card">
+    <h2 style="margin:0 0 14px; font-size:1rem;">Most Chosen Target Roles</h2>
+    <table class="adm-table">
+      <thead><tr><th>Role</th><th>Diagnostics</th><th>Avg Readiness</th></tr></thead>
+      <tbody>
+        {% for r in top_roles %}
+          <tr>
+            <td><strong>{{ r.role }}</strong></td>
+            <td class="adm-mono">{{ r.cnt }}</td>
+            <td class="adm-mono">{{ r.avg_pct }}%</td>
+          </tr>
+        {% else %}
+          <tr><td colspan="3" style="color:var(--adm-muted);">No data yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="adm-card">
+    <h2 style="margin:0 0 14px; font-size:1rem;">Most Chosen Companies</h2>
+    <table class="adm-table">
+      <thead><tr><th>Company</th><th>Diagnostics</th><th>Avg Readiness</th></tr></thead>
+      <tbody>
+        {% for c in top_companies %}
+          <tr>
+            <td><strong>{{ c.company }}</strong></td>
+            <td class="adm-mono">{{ c.cnt }}</td>
+            <td class="adm-mono">{{ c.avg_pct }}%</td>
+          </tr>
+        {% else %}
+          <tr><td colspan="3" style="color:var(--adm-muted);">No data yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="adm-grid-2">
+  <div class="adm-card">
+    <h2 style="margin:0 0 6px; font-size:1rem;">Topics Students Struggle With Most</h2>
+    <p style="margin:0 0 14px; font-size:12.5px; color:var(--adm-muted);">Ranked by weak + overconfident occurrences</p>
+    <table class="adm-table">
+      <thead><tr><th>Topic</th><th>Weak/Overconf</th><th>Total Tested</th><th>Avg Score</th></tr></thead>
+      <tbody>
+        {% for t in weak_topics %}
+          <tr>
+            <td><strong>{{ t.skill }}</strong></td>
+            <td><span class="adm-badge adm-badge-rose">{{ t.weak_cnt }}</span></td>
+            <td class="adm-mono">{{ t.total }}</td>
+            <td class="adm-mono">{{ t.avg_pct }}%</td>
+          </tr>
+        {% else %}
+          <tr><td colspan="4" style="color:var(--adm-muted);">No topic data yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="adm-card">
+    <h2 style="margin:0 0 6px; font-size:1rem;">Overconfidence Share</h2>
+    <p style="margin:0 0 16px; font-size:12.5px; color:var(--adm-muted);">Answers marked "High Confidence" that were actually incorrect</p>
+    <div style="display:flex; align-items:baseline; gap:12px; margin-bottom:16px;">
+      <span class="adm-mono" style="font-size:2.4rem; font-weight:700; color:var(--adm-rose);">{{ overconf_pct }}%</span>
+      <span style="color:var(--adm-muted); font-size:13px;">of {{ total_answers }} total answers ({{ cal.high_wrong }} overconfident)</span>
+    </div>
+    <div style="height:12px; background:var(--adm-bg); border-radius:999px; overflow:hidden; display:flex;">
+      {% set tot = total_answers if total_answers > 0 else 1 %}
+      <div style="width:{{ (100 * cal.high_right / tot)|round(1) }}%; background:var(--adm-emerald);" title="High Conf + Right"></div>
+      <div style="width:{{ (100 * cal.high_wrong / tot)|round(1) }}%; background:var(--adm-rose);" title="Overconfident"></div>
+      <div style="width:{{ (100 * cal.low_right / tot)|round(1) }}%; background:var(--adm-sky);" title="Low Conf + Right"></div>
+      <div style="width:{{ (100 * cal.low_wrong / tot)|round(1) }}%; background:#64748b;" title="Low Conf + Wrong"></div>
+    </div>
+    <div style="display:flex; flex-wrap:wrap; gap:14px; margin-top:12px; font-size:12px; color:var(--adm-muted);">
+      <span><span style="color:var(--adm-emerald);">&#9632;</span> High+Right ({{ cal.high_right }})</span>
+      <span><span style="color:var(--adm-rose);">&#9632;</span> Overconfident ({{ cal.high_wrong }})</span>
+      <span><span style="color:var(--adm-sky);">&#9632;</span> Low+Right ({{ cal.low_right }})</span>
+      <span><span style="color:#64748b;">&#9632;</span> Low+Wrong ({{ cal.low_wrong }})</span>
+    </div>
+  </div>
+</div>
+{% endblock %}

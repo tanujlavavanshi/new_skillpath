@@ -1,0 +1,34 @@
+﻿{% extends "admin/base_admin.html" %}
+{% block title %}Audit Log — Admin Console{% endblock %}
+{% block page_title %}Admin Audit Log{% endblock %}
+
+{% block content %}
+<div class="adm-card">
+  <div class="adm-table-wrap">
+    <table class="adm-table">
+      <thead>
+        <tr>
+          <th>Timestamp</th>
+          <th>Admin</th>
+          <th>Action</th>
+          <th>Target</th>
+          <th>Details</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for a in logs %}
+          <tr>
+            <td class="adm-mono" style="font-size:12px; color:var(--adm-muted);">{{ a.created_at }}</td>
+            <td>{{ a.admin_email }}</td>
+            <td><span class="adm-badge adm-badge-indigo">{{ a.action }}</span></td>
+            <td class="adm-mono" style="font-size:12px;">{{ a.target_type }} #{{ a.target_id }}</td>
+            <td style="font-size:13px; color:var(--adm-muted);">{{ a.details }}</td>
+          </tr>
+        {% else %}
+          <tr><td colspan="5" style="color:var(--adm-muted);">No audit events recorded yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

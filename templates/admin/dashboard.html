@@ -1,0 +1,156 @@
+﻿{% extends "admin/base_admin.html" %}
+{% block title %}Admin Dashboard — SkillPath{% endblock %}
+{% block page_title %}Platform Overview{% endblock %}
+
+{% block content %}
+<div class="adm-privacy-note">
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex-shrink:0;"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+  <span><strong>Privacy Policy:</strong> Admins see aggregated platform statistics, account metadata, and only <em>shared</em> report contents. Private user reports remain hidden unless explicitly shared by the user.</span>
+</div>
+
+<!-- Friendly Quick Actions -->
+<div class="adm-grid-4" style="margin-bottom:20px;">
+  <a href="{{ url_for('admin_users') }}" class="adm-quick-tile">
+    <div class="adm-quick-title"><span>Manage Users</span><span style="color:var(--adm-sky);">&rarr;</span></div>
+    <div class="adm-quick-desc">Search accounts, suspend/unsuspend, promote roles, or reset passwords.</div>
+  </a>
+  <a href="{{ url_for('admin_questions') }}" class="adm-quick-tile">
+    <div class="adm-quick-title"><span>Question Bank</span><span style="color:var(--adm-gold);">&rarr;</span></div>
+    <div class="adm-quick-desc">Approve or edit AI questions so they can be reused to save API quota.</div>
+  </a>
+  <a href="{{ url_for('admin_ai_monitor') }}" class="adm-quick-tile">
+    <div class="adm-quick-title"><span>AI Health &amp; Quota</span><span style="color:var(--adm-emerald);">&rarr;</span></div>
+    <div class="adm-quick-desc">Track Gemini response times, errors, and 429 rate-limit hits.</div>
+  </a>
+  <a href="{{ url_for('admin_announcements') }}" class="adm-quick-tile">
+    <div class="adm-quick-title"><span>Post Announcement</span><span style="color:#a5b4fc;">&rarr;</span></div>
+    <div class="adm-quick-desc">Show a live notice banner at the top of the user platform.</div>
+  </a>
+</div>
+
+<div class="adm-grid-4" style="margin-bottom:20px;">
+  <div class="adm-card adm-card-hover">
+    <div class="adm-kpi-label">Total Users</div>
+    <div class="adm-kpi-val" style="color:var(--adm-sky);">{{ kpis.total_users }}</div>
+    <div style="font-size:12px; color:var(--adm-muted); margin-top:4px;">{{ kpis.suspended_users }} suspended</div>
+  </div>
+  <div class="adm-card adm-card-hover">
+    <div class="adm-kpi-label">Tests Taken Today</div>
+    <div class="adm-kpi-val" style="color:var(--adm-emerald);">{{ kpis.tests_today }}</div>
+    <div style="font-size:12px; color:var(--adm-muted); margin-top:4px;">{{ kpis.total_reports }} total reports</div>
+  </div>
+  <div class="adm-card adm-card-hover">
+    <div class="adm-kpi-label">Average Readiness</div>
+    <div class="adm-kpi-val" style="color:var(--adm-gold);">{{ kpis.avg_readiness }}%</div>
+    <div style="font-size:12px; color:var(--adm-muted); margin-top:4px;">Across all diagnostics</div>
+  </div>
+  <div class="adm-card adm-card-hover">
+    <div class="adm-kpi-label">AI Success Rate</div>
+    <div class="adm-kpi-val" style="color:{% if kpis.ai_success_rate >= 90 %}var(--adm-emerald){% else %}var(--adm-rose){% endif %};">{{ kpis.ai_success_rate }}%</div>
+    <div style="font-size:12px; color:var(--adm-muted); margin-top:4px;">{{ kpis.ai_calls }} logged calls</div>
+  </div>
+</div>
+
+<div class="adm-grid-2" style="margin-bottom:20px;">
+  <div class="adm-card adm-card-hover">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+      <div>
+        <h2 class="adm-display" style="margin:0; font-size:1.45rem; font-weight:400;">Sign-ups &amp; Tests (Last 14 Days)</h2>
+        <span style="font-size:12px; color:var(--adm-muted);">Charcoal bars: Tests Taken &middot; Gold bars: New Sign-ups</span>
+      </div>
+    </div>
+    <svg viewBox="0 0 560 190" style="width:100%; height:auto; overflow:visible;">
+      {% set max_v = daily_max if daily_max > 0 else 1 %}
+      {% for d in daily_series %}
+        {% set x = 20 + loop.index0 * 38 %}
+        {% set h_tests = (d.tests / max_v * 120)|round|int %}
+        {% set h_signups = (d.signups / max_v * 120)|round|int %}
+        <rect x="{{ x }}" y="{{ 145 - h_tests }}" width="12" height="{{ h_tests }}" rx="0" fill="#1A1A1A"></rect>
+        <rect x="{{ x + 14 }}" y="{{ 145 - h_signups }}" width="12" height="{{ h_signups }}" rx="0" fill="#D4AF37"></rect>
+        <text x="{{ x + 13 }}" y="164" text-anchor="middle" fill="#6C6863" font-size="9.5">{{ d.label }}</text>
+        <title>{{ d.date }}: {{ d.tests }} tests, {{ d.signups }} sign-ups</title>
+      {% endfor %}
+      <line x1="12" y1="145" x2="548" y2="145" stroke="rgba(26,26,26,0.2)" stroke-width="1"/>
+    </svg>
+  </div>
+
+  <div class="adm-card adm-card-hover">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+      <div>
+        <h2 class="adm-display" style="margin:0; font-size:1.45rem; font-weight:400;">Confidence vs Accuracy</h2>
+        <span style="font-size:12px; color:var(--adm-muted);">How well student confidence matches actual correctness</span>
+      </div>
+      <a href="{{ url_for('admin_insights') }}" class="adm-btn adm-btn-outline adm-btn-sm">Deep Insights</a>
+    </div>
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+      <div style="background:rgba(16,185,129,0.12); border:1px solid rgba(16,185,129,0.28); border-radius:0px; padding:13px;">
+        <div style="font-size:11.5px; color:#2E6F56; font-weight:600;">High Conf + Right (Mastered)</div>
+        <div class="adm-mono" style="font-size:1.55rem; font-weight:700; margin-top:4px;">{{ cal.high_right }}</div>
+      </div>
+      <div style="background:rgba(244,63,94,0.12); border:1px solid rgba(244,63,94,0.28); border-radius:0px; padding:13px;">
+        <div style="font-size:11.5px; color:#9E3B33; font-weight:600;">Overconfident (High + Wrong)</div>
+        <div class="adm-mono" style="font-size:1.55rem; font-weight:700; margin-top:4px;">{{ cal.high_wrong }}</div>
+      </div>
+      <div style="background:rgba(56,189,248,0.12); border:1px solid rgba(56,189,248,0.28); border-radius:0px; padding:13px;">
+        <div style="font-size:11.5px; color:#2D5A7B; font-weight:600;">Low Conf + Right (Lucky/Unsure)</div>
+        <div class="adm-mono" style="font-size:1.55rem; font-weight:700; margin-top:4px;">{{ cal.low_right }}</div>
+      </div>
+      <div style="background:rgba(148,163,184,0.12); border:1px solid rgba(148,163,184,0.28); border-radius:0px; padding:13px;">
+        <div style="font-size:11.5px; color:#6C6863; font-weight:600;">Low Conf + Wrong (Known Gap)</div>
+        <div class="adm-mono" style="font-size:1.55rem; font-weight:700; margin-top:4px;">{{ cal.low_wrong }}</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="adm-grid-2">
+  <div class="adm-card">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+      <h2 class="adm-display" style="margin:0; font-size:1.4rem; font-weight:400;">Recent AI Calls</h2>
+      <a href="{{ url_for('admin_ai_monitor') }}" class="adm-btn adm-btn-outline adm-btn-sm">View All</a>
+    </div>
+    <div class="adm-table-wrap">
+      <table class="adm-table">
+        <thead><tr><th>Action</th><th>Model</th><th>Status</th><th>Latency</th></tr></thead>
+        <tbody>
+          {% for log in recent_ai %}
+            <tr>
+              <td>{{ log.action }}</td>
+              <td class="adm-mono" style="font-size:12px;">{{ log.model }}</td>
+              <td>
+                <span class="adm-badge {% if log.status == 'success' %}adm-badge-emerald{% else %}adm-badge-rose{% endif %}">{{ log.status }}</span>
+              </td>
+              <td class="adm-mono">{{ log.latency_ms }}ms</td>
+            </tr>
+          {% else %}
+            <tr><td colspan="4" style="color:var(--adm-muted);">No AI calls logged yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="adm-card">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+      <h2 class="adm-display" style="margin:0; font-size:1.4rem; font-weight:400;">Recent Admin Audit Log</h2>
+      <a href="{{ url_for('admin_audit') }}" class="adm-btn adm-btn-outline adm-btn-sm">Full Log</a>
+    </div>
+    <div class="adm-table-wrap">
+      <table class="adm-table">
+        <thead><tr><th>Admin</th><th>Action</th><th>Details</th></tr></thead>
+        <tbody>
+          {% for a in recent_audit %}
+            <tr>
+              <td style="font-size:12.5px;">{{ a.admin_email }}</td>
+              <td><span class="adm-badge adm-badge-indigo">{{ a.action }}</span></td>
+              <td style="font-size:12.5px; color:var(--adm-muted);">{{ a.details }}</td>
+            </tr>
+          {% else %}
+            <tr><td colspan="3" style="color:var(--adm-muted);">No admin actions recorded yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

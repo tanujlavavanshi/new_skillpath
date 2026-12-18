@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Set New Password — SkillPath{% endblock %}
+
+{% block content %}
+<div class="container-narrow" style="margin: 44px auto;">
+  <div class="card card-hover" style="max-width:480px; margin:0 auto;" data-reveal>
+    <span class="badge badge-navy" style="margin-bottom:12px;">Security Update</span>
+    <h1 style="font-size:2.1rem; margin-bottom:10px;">Choose a new password</h1>
+    <p style="color:var(--ink-muted); font-size:14.5px; margin-bottom:22px;">
+      Enter a strong password of at least 6 characters to regain access to your SkillPath history.
+    </p>
+
+    <form method="post">
+      <div class="field">
+        <label for="reset-pw">New Password</label>
+        <input id="reset-pw" class="input" type="password" name="password" minlength="6" placeholder="At least 6 characters" required>
+      </div>
+      <button class="btn btn-primary" style="width:100%;" type="submit">Update Password</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

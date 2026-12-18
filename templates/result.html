@@ -1,0 +1,347 @@
+{% extends "base.html" %}
+{% block title %}Readiness Report — {{ p.role }} at {{ p.company }} | SkillPath{% endblock %}
+
+{% block content %}
+<div id="reportRoot" data-token="{{ token }}">
+  <!-- Print-Only Executive Banner -->
+  <div class="print-only" style="margin-bottom:18px; border-bottom:2px solid #0d1b34; padding-bottom:10px;">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <strong style="font-size:18pt;">SkillPath Readiness Report</strong>
+      <span class="mono" style="font-size:10pt;">Generated {{ created }}</span>
+    </div>
+    <div style="font-size:10pt; color:#4b576b;">Share URL: {{ link }}</div>
+  </div>
+
+  <!-- Navy Hero Summary Banner -->
+  <section class="card card-navy report-hero" style="margin-bottom:24px;" data-reveal>
+    <div>
+      <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:12px;">
+        <span class="badge badge-gold">Readiness Report</span>
+        <span class="mono" style="font-size:12px; color:var(--beige-200);">{{ created }}</span>
+        {% if shared %}
+          <span class="badge" style="background:rgba(226,240,232,0.18); color:#bce3cd;">Public Link Active</span>
+        {% endif %}
+      </div>
+
+      <h1 style="font-size: clamp(2rem, 3.8vw, 2.9rem); margin-bottom:10px;">
+        {{ p.role }} <span style="color:var(--gold-300); font-style:italic;">at {{ p.company }}</span>
+      </h1>
+
+      <p style="font-size:16px; color:var(--beige-100); max-width:650px; margin-bottom:18px;">
+        {{ rep.verdict }}
+      </p>
+
+      <div style="display:flex; flex-wrap:wrap; gap:10px;" class="no-print">
+        <a href="{{ url_for('review_page', token=token) }}" class="btn btn-gold btn-sm">
+          Review Answers ({{ calibration.correct }}/{{ calibration.total }}) &rarr;
+        </a>
+        <button type="button" id="downloadPdfBtn" class="btn btn-outline-light btn-sm">
+          Download PDF
+        </button>
+        <a href="{{ url_for('export_ics', token=token) }}" class="btn btn-outline-light btn-sm">
+          Export Revision Dates (.ics)
+        </a>
+        {% if mine %}
+          <a href="{{ url_for('retake_report', token=token) }}" class="btn btn-outline-light btn-sm">
+            Retake Test
+          </a>
+        {% endif %}
+      </div>
+
+      {% if mine %}
+        <div class="no-print" style="margin-top:16px; padding-top:14px; border-top:1px solid rgba(250,247,240,0.14); display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+          <form method="post" action="{{ url_for('share', token=token) }}" id="shareToggleForm" style="margin:0;">
+            <button type="submit" class="btn btn-sm {% if shared %}btn-gold{% else %}btn-outline-light{% endif %}" id="shareToggleBtn">
+              {% if shared %}Sharing Enabled (Click to Lock){% else %}Enable Shareable Link{% endif %}
+            </button>
+          </form>
+          <div id="shareLinkBox" style="display:{% if shared %}flex{% else %}none{% endif %}; align-items:center; gap:8px; flex-wrap:wrap;">
+            <code class="mono" style="font-size:12px; background:rgba(255,255,255,0.08); padding:6px 10px; border-radius:8px; color:var(--beige-100);">{{ link }}</code>
+            <button type="button" id="copyShareBtn" data-link="{{ link }}" class="btn btn-outline-light btn-sm">Copy Link</button>
+          </div>
+        </div>
+      {% endif %}
+    </div>
+
+    <!-- Animated Radial Readiness Gauge -->
+    <div style="display:flex; flex-direction:column; align-items:center; gap:10px;">
+      <div class="gauge-wrap">
+        <svg class="gauge-svg" viewBox="0 0 150 150">
+          <defs>
+            <linearGradient id="gaugeGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#EFE6D5"/>
+              <stop offset="55%" stop-color="#D4B47C"/>
+              <stop offset="100%" stop-color="#B89352"/>
+            </linearGradient>
+          </defs>
+          <circle class="gauge-bg" cx="75" cy="75" r="64"/>
+          <circle class="gauge-ring" cx="75" cy="75" r="64" data-gauge-target="{{ pct }}"/>
+        </svg>
+        <div class="gauge-center">
+          <div class="gauge-num" data-count="{{ pct }}" data-suffix="%">0%</div>
+          <div class="gauge-label">Readiness</div>
+        </div>
+      </div>
+      <div class="mono" style="font-size:12px; color:var(--beige-200);">
+        Quiz Score: {{ score }}% &middot; Calib: {{ calibration.pct }}%
+      </div>
+    </div>
+  </section>
+
+  <!-- Summary & Calibration Matrix -->
+  <section class="grid-2" style="margin-bottom:24px;">
+    <article class="card card-hover" data-reveal>
+      <span class="badge badge-beige" style="margin-bottom:10px;">Executive Assessment</span>
+      <h2 style="font-size:1.75rem; margin-bottom:10px;">Diagnostic Summary</h2>
+      <p style="color:var(--ink-muted); margin-top:0;">{{ rep.summary }}</p>
+      {% if rep.company_note %}
+        <div style="padding:14px 16px; border-radius:12px; background:var(--beige-100); border-left:3px solid var(--navy-800); font-size:14px;">
+          <strong style="display:block; color:var(--navy-950); margin-bottom:4px;">What {{ p.company }} Usually Evaluates</strong>
+          <span style="color:var(--ink-muted);">{{ rep.company_note }}</span>
+        </div>
+      {% endif %}
+    </article>
+
+    <article class="card card-hover" data-reveal data-delay="80">
+      <span class="badge badge-gold" style="margin-bottom:10px;">Metacognition &amp; Confidence</span>
+      <h2 style="font-size:1.75rem; margin-bottom:10px;">Calibration Matrix ({{ calibration.pct }}% Aligned)</h2>
+      <p style="color:var(--ink-muted); font-size:13.5px; margin-top:0;">
+        Measures whether your confidence matched your actual accuracy on each diagnostic question.
+      </p>
+      <div class="grid-2" style="gap:10px;">
+        <div style="padding:12px 14px; border-radius:12px; background:var(--sage-100);">
+          <div class="mono" style="font-size:20px; font-weight:700; color:var(--sage-600);">{{ calibration.high_right }}</div>
+          <div style="font-size:12.5px; font-weight:600; color:var(--sage-600);">High Confidence &middot; Correct</div>
+          <div style="font-size:11.5px; color:var(--ink-muted);">Verified mastery</div>
+        </div>
+        <div style="padding:12px 14px; border-radius:12px; background:var(--terracotta-100);">
+          <div class="mono" style="font-size:20px; font-weight:700; color:var(--terracotta-600);">{{ calibration.high_wrong }}</div>
+          <div style="font-size:12.5px; font-weight:600; color:var(--terracotta-600);">High Confidence &middot; Wrong</div>
+          <div style="font-size:11.5px; color:var(--ink-muted);">Critical blind spots</div>
+        </div>
+        <div style="padding:12px 14px; border-radius:12px; background:var(--beige-100);">
+          <div class="mono" style="font-size:20px; font-weight:700; color:var(--navy-900);">{{ calibration.low_right }}</div>
+          <div style="font-size:12.5px; font-weight:600; color:var(--navy-900);">Low Confidence &middot; Correct</div>
+          <div style="font-size:11.5px; color:var(--ink-muted);">Underestimated intuition</div>
+        </div>
+        <div style="padding:12px 14px; border-radius:12px; background:var(--ochre-100);">
+          <div class="mono" style="font-size:20px; font-weight:700; color:var(--ochre-600);">{{ calibration.low_wrong }}</div>
+          <div style="font-size:12.5px; font-weight:600; color:var(--ochre-600);">Low Confidence &middot; Wrong</div>
+          <div style="font-size:11.5px; color:var(--ink-muted);">Known learning gaps</div>
+        </div>
+      </div>
+    </article>
+  </section>
+
+  <!-- Topic Mastery & Forgetting-Curve Revision Dates -->
+  <section class="card" style="margin-bottom:24px;" data-reveal>
+    <div style="display:flex; justify-content:space-between; align-items:flex-end; flex-wrap:wrap; gap:12px; margin-bottom:18px;">
+      <div>
+        <span class="badge badge-navy" style="margin-bottom:8px;">Ebbinghaus Spaced Repetition</span>
+        <h2 style="font-size:1.85rem;">Topic Breakdown &amp; Revision Dates</h2>
+      </div>
+      <span style="font-size:13px; color:var(--ink-muted);">Scheduled at 70% recall threshold (<code class="mono">R = e^(-t/S)</code>)</span>
+    </div>
+
+    <div class="grid-3">
+      {% for t in topics %}
+        <div style="padding:16px; border-radius:14px; background:var(--beige-50); border:1px solid var(--border);">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px;">
+            <strong style="color:var(--navy-950); font-size:15px;">{{ t.skill }}</strong>
+            <span class="badge badge-{{ t.status }}">{{ t.status|capitalize }}</span>
+          </div>
+          <div style="display:flex; align-items:center; gap:10px; margin-bottom:10px;">
+            <div style="flex:1; height:7px; background:var(--beige-200); border-radius:999px; overflow:hidden;">
+              <div style="width:{{ t.pct }}%; height:100%; background:{% if t.status == 'strong' %}var(--sage-600){% elif t.status == 'overconfident' %}var(--terracotta-600){% else %}var(--ochre-600){% endif %}; border-radius:999px;"></div>
+            </div>
+            <span class="mono" style="font-size:13px; font-weight:600;">{{ t.pct }}%</span>
+          </div>
+          {% if t.plan %}
+            <div style="font-size:12px; color:var(--ink-muted);">
+              Revise on:
+              {% for dt in t.plan %}
+                <span class="mono" style="background:var(--beige-200); color:var(--navy-900); padding:2px 7px; border-radius:999px; margin-right:3px; display:inline-block; margin-top:3px;">{{ dt }}</span>
+              {% endfor %}
+            </div>
+          {% else %}
+            <div style="font-size:12px; color:var(--sage-600); font-weight:500;">Solid foundation — light maintenance only.</div>
+          {% endif %}
+        </div>
+      {% endfor %}
+    </div>
+  </section>
+
+  <!-- Strengths & Missing Skills -->
+  <section class="grid-2" style="margin-bottom:32px;">
+    <article class="card" data-reveal>
+      <span class="badge badge-strong" style="margin-bottom:10px;">Verified Strengths</span>
+      <h2 style="font-size:1.7rem; margin-bottom:12px;">What You Can Lean On</h2>
+      <ul style="padding-left:18px; margin:0; display:grid; gap:8px; color:var(--navy-900);">
+        {% for s in rep.get('strengths', []) %}
+          <li>{{ s }}</li>
+        {% endfor %}
+      </ul>
+    </article>
+
+    <article class="card" data-reveal data-delay="80">
+      <span class="badge badge-overconfident" style="margin-bottom:10px;">Priority Gaps</span>
+      <h2 style="font-size:1.7rem; margin-bottom:12px;">Skills to Strengthen</h2>
+      <div style="display:grid; gap:10px;">
+        {% for m in rep.get('missing_skills', []) %}
+          <div style="padding:12px 14px; border-radius:12px; background:var(--beige-50); border:1px solid var(--border);">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+              <strong style="color:var(--navy-950);">{{ m.skill }}</strong>
+              <span class="badge {% if m.priority == 'High' %}badge-danger{% elif m.priority == 'Medium' %}badge-warn{% else %}badge-beige{% endif %}">{{ m.priority }}</span>
+            </div>
+            <div style="font-size:13.5px; color:var(--ink-muted);">{{ m.why }}</div>
+          </div>
+        {% endfor %}
+      </div>
+    </article>
+  </section>
+
+  <!-- Scroll-Driven Journey Roadmap -->
+  <section style="margin-bottom:36px;">
+    <div class="journey-header" data-reveal>
+      <div>
+        <span class="badge badge-gold" style="margin-bottom:8px;">Scroll Journey &middot; Interactive Checklist</span>
+        <h2 style="font-size: clamp(2rem, 3.4vw, 2.6rem);">Your Learning Journey</h2>
+        <p style="color:var(--ink-muted); margin:4px 0 0; font-size:14.5px;">
+          Scroll down to trace your milestone path. Check off tasks as you complete them.
+        </p>
+      </div>
+
+      {% if total_tasks %}
+        {% set prog_pct = ((100 * completed_count) // total_tasks) %}
+        <div class="card card-sand" style="padding:14px 18px; min-width:250px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:6px;">
+            <span style="font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:0.06em; color:var(--navy-800);">Journey Progress</span>
+            <span class="mono" style="font-size:12.5px; font-weight:600;" id="roadmapProgressLabel">{{ completed_count }} / {{ total_tasks }} tasks ({{ prog_pct }}%)</span>
+          </div>
+          <div style="height:8px; background:var(--beige-300); border-radius:999px; overflow:hidden;">
+            <div id="roadmapProgressFill" style="height:100%; width:{{ prog_pct }}%; background:linear-gradient(90deg, var(--navy-900), var(--gold-500)); border-radius:999px; transition:width 0.35s ease;"></div>
+          </div>
+        </div>
+      {% endif %}
+    </div>
+
+    <div class="journey-container journey-curved" id="journeyContainer">
+      <svg class="journey-svg" id="journeySvg" aria-hidden="true">
+        <defs>
+          <linearGradient id="journeyGoldGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="#FAF7F0"/>
+            <stop offset="50%" stop-color="#D4B47C"/>
+            <stop offset="100%" stop-color="#B89352"/>
+          </linearGradient>
+        </defs>
+        <path id="journeyCurveBg" class="journey-curve-bg" d="" fill="none"/>
+        <path id="journeyCurveFill" class="journey-curve-fill" d="" fill="none" stroke="url(#journeyGoldGrad)"/>
+      </svg>
+      <div class="journey-wayfinder" id="journeyWayfinder"></div>
+
+      {% for ph in rep.get('roadmap', []) %}
+        {% set phase_idx = loop.index0 %}
+        <div class="journey-step {% if loop.index0 % 2 == 0 %}journey-step--left{% else %}journey-step--right{% endif %}">
+          <div class="journey-node">{{ "%02d"|format(loop.index) }}</div>
+          <div class="card journey-card">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
+              <span class="badge badge-navy">{{ ph.phase }}</span>
+              <span class="mono" style="font-size:12px; color:var(--gold-600);">Milestone {{ loop.index }} of {{ rep.get('roadmap', [])|length }}</span>
+            </div>
+            <h3 style="font-size:1.65rem; margin-bottom:10px;">{{ ph.focus }}</h3>
+
+            <ul class="task-list">
+              {% for task in ph.get('tasks', []) %}
+                {% set tid = phase_idx ~ '-' ~ loop.index0 %}
+                {% set is_done = tid in completed_tasks %}
+                <li class="task-item {% if is_done %}is-done{% endif %}">
+                  <label>
+                    {% if mine %}
+                      <input type="checkbox" class="task-check" data-task-id="{{ tid }}" {% if is_done %}checked{% endif %}>
+                    {% else %}
+                      <input type="checkbox" class="task-check" disabled {% if is_done %}checked{% endif %}>
+                    {% endif %}
+                    <span>{{ task }}</span>
+                  </label>
+                </li>
+              {% endfor %}
+            </ul>
+
+            {% if ph.get('resources') %}
+              <div class="resource-chips">
+                {% for res in ph.resources %}
+                  <a href="{{ res.url }}" target="_blank" rel="noopener noreferrer" class="resource-chip">
+                    <span>{{ res.title }}</span>
+                    <span aria-hidden="true">&#8599;</span>
+                  </a>
+                {% endfor %}
+              </div>
+            {% endif %}
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  </section>
+
+  <!-- Interview Tips Summit -->
+  {% if rep.get('interview_tips') %}
+    <section class="card card-navy" data-reveal>
+      <span class="badge badge-gold" style="margin-bottom:10px;">Final Stretch</span>
+      <h2 style="font-size:1.85rem; margin-bottom:14px;">Interview Execution Tips for {{ p.company }}</h2>
+      <ul style="padding-left:20px; margin:0; display:grid; gap:10px; color:var(--beige-100);">
+        {% for tip in rep.interview_tips %}
+          <li>{{ tip }}</li>
+        {% endfor %}
+      </ul>
+    </section>
+  {% endif %}
+
+  {% if current_user %}
+    <section class="card no-print" style="margin-top:22px;" data-reveal>
+      <h3 style="font-size:1.25rem; margin-bottom:6px;">Rate or Report an Issue with this Report</h3>
+      <p style="font-size:13px; color:var(--ink-muted); margin-bottom:12px;">Help us improve question accuracy and roadmap quality.</p>
+      <form method="post" action="{{ url_for('submit_feedback') }}" style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <input type="hidden" name="report_token" value="{{ token }}">
+        <input type="hidden" name="category" value="Report Feedback">
+        <select name="rating" class="input" style="max-width:140px;">
+          <option value="5">5 / 5 Stars</option>
+          <option value="4">4 / 5 Stars</option>
+          <option value="3">3 / 5 Stars</option>
+          <option value="2">2 / 5 Stars</option>
+          <option value="1">1 / 5 Stars</option>
+        </select>
+        <input type="text" name="message" placeholder="Share feedback or report a wrong question..." class="input" style="flex:1; min-width:220px;" required>
+        <button type="submit" class="btn btn-outline btn-sm">Send Feedback</button>
+      </form>
+    </section>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const shareForm = document.getElementById("shareToggleForm");
+  if (shareForm) {
+    shareForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      try {
+        const res = await fetch(shareForm.action, {
+          method: "POST",
+          headers: { "X-Requested-With": "fetch" }
+        });
+        if (!res.ok) return shareForm.submit();
+        const data = await res.json();
+        const btn = document.getElementById("shareToggleBtn");
+        const box = document.getElementById("shareLinkBox");
+        btn.textContent = data.shared ? "Sharing Enabled (Click to Lock)" : "Enable Shareable Link";
+        btn.className = "btn btn-sm " + (data.shared ? "btn-gold" : "btn-outline-light");
+        box.style.display = data.shared ? "flex" : "none";
+        window.showToast(data.shared ? "Report is now publicly shareable" : "Report set back to private");
+      } catch {
+        shareForm.submit();
+      }
+    });
+  }
+</script>
+{% endblock %}

@@ -1,0 +1,39 @@
+﻿{% extends "admin/base_admin.html" %}
+{% block title %}Feedback Inbox — Admin Console{% endblock %}
+{% block page_title %}User Feedback &amp; Issue Reports{% endblock %}
+
+{% block content %}
+<div style="display:grid; gap:14px;">
+  {% for f in items %}
+    <div class="adm-card">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
+        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+          <strong>{{ f.user_email }}</strong>
+          <span class="adm-badge adm-badge-indigo">{{ f.category }}</span>
+          {% if f.rating %}
+            <span class="adm-badge adm-badge-amber">Rating: {{ f.rating }}/5</span>
+          {% endif %}
+          <span class="adm-badge {% if f.status == 'resolved' %}adm-badge-emerald{% else %}adm-badge-rose{% endif %}">{{ f.status|upper }}</span>
+          {% if f.report_token %}
+            <span class="adm-mono" style="font-size:12px; color:var(--adm-muted);">Report: {{ f.report_token }}</span>
+          {% endif %}
+        </div>
+        <span class="adm-mono" style="font-size:12px; color:var(--adm-muted);">{{ f.created_at }}</span>
+      </div>
+
+      <p style="margin:0 0 12px; line-height:1.55;">{{ f.message }}</p>
+
+      <form method="post" action="{{ url_for('admin_feedback_action', fid=f.id) }}" style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <input type="text" name="reply" value="{{ f.admin_reply or '' }}" placeholder="Write a reply visible in user's profile..." class="adm-input" style="flex:1; min-width:240px;">
+        <button type="submit" name="action" value="resolve" class="adm-btn adm-btn-sm adm-btn-emerald">Save Reply &amp; Resolve</button>
+        {% if f.status == 'resolved' %}
+          <button type="submit" name="action" value="reopen" class="adm-btn adm-btn-sm adm-btn-outline">Reopen</button>
+        {% endif %}
+      </form>
+    </div>
+  {% else %}
+    <div class="adm-card" style="color:var(--adm-muted);">No feedback submitted yet.</div>
+  {% endfor %}
+</div>
+{% endblock %}

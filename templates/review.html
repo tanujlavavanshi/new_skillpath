@@ -1,0 +1,170 @@
+{% extends "base.html" %}
+{% block title %}Answer Review — {{ p.role }} | SkillPath{% endblock %}
+
+{% block content %}
+<div class="container-narrow" style="margin: 14px auto 50px;">
+  <!-- Header -->
+  <div class="card card-navy" style="margin-bottom: 22px;" data-reveal>
+    <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:16px;">
+      <div>
+        <span class="badge badge-gold" style="margin-bottom:10px;">Detailed Answer Review</span>
+        <h1 style="font-size: clamp(1.9rem, 3.2vw, 2.5rem); margin-bottom:6px;">
+          {{ p.role }} <span style="color:var(--gold-300); font-style:italic;">at {{ p.company }}</span>
+        </h1>
+        <p style="color:var(--beige-200); margin:0; font-size:14px;">
+          Assessed on {{ created }} &middot; Inspect every question, your confidence calibration, and the reasoning behind each correct answer.
+        </p>
+      </div>
+      <div style="display:flex; gap:10px; flex-wrap:wrap;" class="no-print">
+        <a href="{{ url_for('report', token=token) }}" class="btn btn-outline-light btn-sm">&larr; Back to Report</a>
+        {% if mine %}
+          <a href="{{ url_for('retake_report', token=token) }}" class="btn btn-gold btn-sm">Retake Test</a>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Summary KPI Strip -->
+  <div class="grid-4" style="margin-bottom: 24px;" data-reveal data-delay="60">
+    <div class="card" style="padding:18px 20px;">
+      <div style="font-size:12px; color:var(--ink-muted); font-weight:600;">Quiz Accuracy</div>
+      <div class="font-display" style="font-size:2.1rem; color:var(--navy-950);">{{ score }}%</div>
+    </div>
+    <div class="card" style="padding:18px 20px;">
+      <div style="font-size:12px; color:var(--ink-muted); font-weight:600;">Correct Answers</div>
+      <div class="font-display" style="font-size:2.1rem; color:var(--sage-600);">{{ calibration.correct }} / {{ calibration.total }}</div>
+    </div>
+    <div class="card" style="padding:18px 20px;">
+      <div style="font-size:12px; color:var(--ink-muted); font-weight:600;">Overconfident Misses</div>
+      <div class="font-display" style="font-size:2.1rem; color:var(--terracotta-600);">{{ calibration.high_wrong }}</div>
+    </div>
+    <div class="card" style="padding:18px 20px;">
+      <div style="font-size:12px; color:var(--ink-muted); font-weight:600;">Calibration Match</div>
+      <div class="font-display" style="font-size:2.1rem; color:var(--gold-600);">{{ calibration.pct }}%</div>
+    </div>
+  </div>
+
+  <!-- Filter Bar -->
+  <div class="filter-bar no-print" data-reveal data-delay="100">
+    <div class="filter-pills" id="reviewFilters">
+      <button type="button" class="filter-pill active" data-filter="all">All ({{ review|length }})</button>
+      <button type="button" class="filter-pill" data-filter="incorrect">Incorrect ({{ review|rejectattr('ok')|list|length }})</button>
+      <button type="button" class="filter-pill" data-filter="overconfident">Overconfident ({{ calibration.high_wrong }})</button>
+      <button type="button" class="filter-pill" data-filter="correct">Correct ({{ calibration.correct }})</button>
+    </div>
+
+    <select id="skillFilter" class="input" style="width:auto; min-width:190px; padding:8px 14px; font-size:13px;">
+      <option value="all">All Topics</option>
+      {% for sk in skills %}
+        <option value="{{ sk }}">{{ sk }}</option>
+      {% endfor %}
+    </select>
+  </div>
+
+  <!-- Questions List -->
+  {% set letters = ['A', 'B', 'C', 'D'] %}
+  <div id="reviewList">
+    {% for item in review %}
+      {% set is_over = (not item.ok and item.conf == 'High') %}
+      <article
+        class="card review-card"
+        style="margin-bottom:18px;"
+        data-ok="{{ '1' if item.ok else '0' }}"
+        data-over="{{ '1' if is_over else '0' }}"
+        data-skill="{{ item.skill }}"
+        data-reveal
+      >
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:12px;">
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <span class="badge badge-navy">Q{{ loop.index }}</span>
+            <span class="badge badge-beige">{{ item.skill }}</span>
+            <span class="badge {% if item.conf == 'High' %}badge-gold{% else %}badge-beige{% endif %}">
+              Confidence: {{ item.conf }}
+            </span>
+          </div>
+          {% if item.ok %}
+            <span class="badge badge-strong">&#10003; Correct</span>
+          {% elif is_over %}
+            <span class="badge badge-overconfident">! Overconfident Miss</span>
+          {% elif item.chosen is none %}
+            <span class="badge badge-weak">Skipped</span>
+          {% else %}
+            <span class="badge badge-weak">&times; Incorrect</span>
+          {% endif %}
+        </div>
+
+        <h3 style="font-family:var(--font-sans); font-size:16.5px; font-weight:600; color:var(--navy-950); margin-bottom:14px; line-height:1.45;">
+          {{ item.q }}
+        </h3>
+
+        <div style="display:grid; gap:8px; margin-bottom:14px;">
+          {% for opt in item.options %}
+            {% set is_ans = (loop.index0 == item.answer) %}
+            {% set is_pick = (item.chosen is not none and loop.index0 == item.chosen) %}
+            <div class="review-opt {% if is_ans %}is-correct{% elif is_pick and not is_ans %}is-wrong{% endif %}">
+              <div>
+                <span class="mono" style="font-weight:700; margin-right:8px;">{{ letters[loop.index0] if loop.index0 < 4 else loop.index }}.</span>
+                <span>{{ opt }}</span>
+              </div>
+              <div style="display:flex; gap:6px; flex-shrink:0;">
+                {% if is_pick %}
+                  <span class="badge {% if is_ans %}badge-strong{% else %}badge-danger{% endif %}">Your Pick</span>
+                {% endif %}
+                {% if is_ans %}
+                  <span class="badge badge-strong">Correct Answer</span>
+                {% endif %}
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+
+        {% if item.why %}
+          <div style="padding:12px 14px; border-radius:10px; background:var(--beige-100); border-left:3px solid var(--gold-500); font-size:13.5px; color:var(--navy-900);">
+            <strong>Why:</strong> {{ item.why }}
+          </div>
+        {% endif %}
+      </article>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  let activeFilter = "all";
+  let activeSkill = "all";
+  const cards = document.querySelectorAll(".review-card");
+
+  function applyFilters() {
+    cards.forEach((card) => {
+      const ok = card.dataset.ok === "1";
+      const over = card.dataset.over === "1";
+      const skill = card.dataset.skill;
+
+      let matchStatus = true;
+      if (activeFilter === "correct") matchStatus = ok;
+      else if (activeFilter === "incorrect") matchStatus = !ok;
+      else if (activeFilter === "overconfident") matchStatus = over;
+
+      const matchSkill = activeSkill === "all" || skill === activeSkill;
+      card.style.display = matchStatus && matchSkill ? "block" : "none";
+    });
+  }
+
+  document.querySelectorAll("#reviewFilters .filter-pill").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll("#reviewFilters .filter-pill").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      activeFilter = btn.dataset.filter;
+      applyFilters();
+    });
+  });
+
+  document.getElementById("skillFilter").addEventListener("change", (e) => {
+    activeSkill = e.target.value;
+    applyFilters();
+  });
+})();
+</script>
+{% endblock %}

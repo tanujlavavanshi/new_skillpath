@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}SkillPath — AI Skill Diagnostic & Journey Roadmap{% endblock %}</title>
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='img/logo.svg') }}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+  <!-- Interactive Animated Ambient Background -->
+  <div class="bg-ambient" aria-hidden="true">
+    <div class="bg-orb bg-orb-1"></div>
+    <div class="bg-orb bg-orb-2"></div>
+    <div class="bg-orb bg-orb-3"></div>
+    <div class="bg-cursor-glow" id="bgCursorGlow"></div>
+    <canvas id="ambientCanvas" class="bg-canvas"></canvas>
+    <svg class="bg-contours" viewBox="0 0 1440 900" preserveAspectRatio="none">
+      <path class="bg-contour-path" d="M-80 220 C 260 120, 520 340, 860 210 C 1140 100, 1320 260, 1520 180" fill="none" stroke="#D4B47C" stroke-opacity="0.22" stroke-width="1.3"/>
+      <path class="bg-contour-path-slow" d="M-80 620 C 280 710, 620 490, 980 630 C 1220 720, 1360 540, 1520 590" fill="none" stroke="#E8DECB" stroke-opacity="0.15" stroke-width="1.2"/>
+    </svg>
+  </div>
+
+  <!-- Navigation -->
+  <header class="navbar" id="navbar">
+    <div class="container navbar-inner">
+      <a href="{{ url_for('setup') if current_user else url_for('home') }}" class="brand">
+        <img src="{{ url_for('static', filename='img/logo.svg') }}" alt="SkillPath Logo" class="brand-logo">
+        <span>
+          SkillPath
+          <span class="brand-sub">Readiness Atlas</span>
+        </span>
+      </a>
+
+      <nav class="nav-links">
+        {% if current_user %}
+          <a href="{{ url_for('setup') }}" class="nav-link {% if request.endpoint == 'setup' %}active{% endif %}">New Assessment</a>
+          <a href="{{ url_for('history') }}" class="nav-link {% if request.endpoint == 'history' %}active{% endif %}">History</a>
+          <a href="{{ url_for('revision_quiz') }}" class="nav-link {% if request.endpoint == 'revision_quiz' %}active{% endif %}">Daily Quiz</a>
+          <a href="{{ url_for('flashcards') }}" class="nav-link {% if request.endpoint == 'flashcards' %}active{% endif %}">Flashcards</a>
+          <a href="{{ url_for('planner') }}" class="nav-link {% if request.endpoint == 'planner' %}active{% endif %}">Planner</a>
+          {% if current_user.role == 'admin' %}
+            <a href="{{ url_for('admin_dashboard') }}" class="btn btn-gold btn-sm">Admin Console</a>
+          {% endif %}
+          <a href="{{ url_for('profile') }}" class="user-chip" style="text-decoration:none;" title="Profile &amp; Settings">
+            <span class="user-avatar">{{ current_user.name[:1]|upper }}</span>
+            <span>{{ current_user.name }}</span>
+          </a>
+          <a href="{{ url_for('logout') }}" class="btn btn-outline btn-sm">Sign Out</a>
+        {% else %}
+          <a href="{{ url_for('home') }}" class="nav-link {% if request.endpoint == 'home' %}active{% endif %}">Sign In</a>
+        {% endif %}
+      </nav>
+    </div>
+  </header>
+
+    {% if active_announcements %}
+    <div class="container" style="padding-top:14px;">
+      {% for ann in active_announcements %}
+        <div class="flash {% if ann.level == 'warning' %}flash-error{% elif ann.level == 'success' %}flash-success{% endif %}" style="margin-bottom:8px;">
+          <span><strong>{{ ann.title }}:</strong> {{ ann.message }}</span>
+        </div>
+      {% endfor %}
+    </div>
+  {% endif %}
+
+  <main class="container" style="padding-top: 24px; padding-bottom: 40px;">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div class="flash-stack">
+          {% for cat, msg in messages %}
+            <div class="flash {% if cat == 'error' %}flash-error{% elif cat == 'success' %}flash-success{% endif %}">
+              <span>{{ msg }}</span>
+            </div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="site-footer">
+    <div class="container" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+      <span><strong>SkillPath</strong> — Diagnostic Skill Assessment &amp; Spaced-Repetition Roadmap</span>
+    </div>
+  </footer>
+
+  <div class="toast-container" aria-live="polite"></div>
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

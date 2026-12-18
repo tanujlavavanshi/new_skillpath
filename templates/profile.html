@@ -1,0 +1,109 @@
+﻿{% extends "base.html" %}
+{% block title %}Your Profile &amp; Preferences — SkillPath{% endblock %}
+
+{% block content %}
+<div class="container-narrow" style="margin: 18px auto 48px;">
+  <div style="display:flex; justify-content:space-between; align-items:flex-end; flex-wrap:wrap; gap:14px; margin-bottom:22px;" data-reveal>
+    <div>
+      <span class="badge badge-gold" style="margin-bottom:8px;">Account &amp; Calibration</span>
+      <h1 style="font-size: clamp(1.9rem, 3.4vw, 2.6rem); margin-bottom:4px;">{{ user.name }}</h1>
+      <p style="color:var(--ink-muted); margin:0; font-size:14px;">{{ user.email }}</p>
+    </div>
+    <div class="card" style="padding:12px 18px; display:flex; align-items:center; gap:12px;">
+      <div>
+        <div style="font-size:11px; text-transform:uppercase; letter-spacing:0.06em; color:var(--ink-muted); font-weight:700;">Revision Streak</div>
+        <div class="font-display" style="font-size:1.7rem; color:var(--gold-600); line-height:1;">{{ user.streak_count or 0 }} days</div>
+      </div>
+      <a href="{{ url_for('revision_quiz') }}" class="btn btn-gold btn-sm">Daily Quiz</a>
+    </div>
+  </div>
+
+  <div class="grid-2" style="gap:20px; align-items:start;">
+    <article class="card" data-reveal data-delay="60">
+      <h2 style="font-size:1.5rem; margin-bottom:14px;">Default Career Profile</h2>
+      <form method="post" action="{{ url_for('profile') }}" style="display:grid; gap:12px;">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <input type="hidden" name="action" value="update">
+        <div class="field">
+          <label for="profName">Full Name</label>
+          <input id="profName" type="text" name="name" value="{{ user.name }}" class="input" required>
+        </div>
+        <div class="field">
+          <label for="profRole">Default Target Role</label>
+          <input id="profRole" type="text" name="target_role" value="{{ user.target_role or '' }}" placeholder="e.g. Backend Engineer" class="input">
+        </div>
+        <div class="field">
+          <label for="profCompany">Default Target Company</label>
+          <input id="profCompany" type="text" name="target_company" value="{{ user.target_company or '' }}" placeholder="e.g. Stripe" class="input">
+        </div>
+        <div class="field">
+          <label for="profYears">Years of Experience</label>
+          <input id="profYears" type="text" name="years_exp" value="{{ user.years_exp or '0' }}" class="input">
+        </div>
+        <div class="field">
+          <label for="profSkills">Core Skills (comma-separated)</label>
+          <input id="profSkills" type="text" name="skills" value="{{ user.skills or '' }}" placeholder="Python, SQL, System Design" class="input">
+        </div>
+        <button type="submit" class="btn btn-primary">Save Profile</button>
+      </form>
+    </article>
+
+    <div style="display:grid; gap:20px;">
+      <article class="card" data-reveal data-delay="100">
+        <h2 style="font-size:1.45rem; margin-bottom:10px;">Send Feedback or Report Issue</h2>
+        <form method="post" action="{{ url_for('submit_feedback') }}" style="display:grid; gap:10px;">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <div class="field">
+            <label for="fbCat">Category</label>
+            <select id="fbCat" name="category" class="input">
+              <option value="Feature Idea">Feature Idea</option>
+              <option value="Bug Report">Bug Report</option>
+              <option value="Question Quality">Question Quality</option>
+              <option value="General">General</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="fbMsg">Message</label>
+            <textarea id="fbMsg" name="message" rows="3" class="input" placeholder="Tell us what worked well or what needs fixing..." required></textarea>
+          </div>
+          <button type="submit" class="btn btn-gold btn-sm">Submit to Admin Inbox</button>
+        </form>
+      </article>
+
+      <article class="card" data-reveal data-delay="130">
+        <h2 style="font-size:1.35rem; margin-bottom:10px;">Your Feedback &amp; Replies</h2>
+        {% if feedback_items %}
+          <div style="display:grid; gap:10px;">
+            {% for fb in feedback_items %}
+              <div style="padding:10px 12px; border-radius:10px; background:var(--beige-100); border:1px solid var(--beige-300);">
+                <div style="display:flex; justify-content:space-between; font-size:12px; margin-bottom:4px;">
+                  <strong>{{ fb.category }}</strong>
+                  <span class="badge {% if fb.status == 'resolved' %}badge-sage{% else %}badge-gold{% endif %}">{{ fb.status }}</span>
+                </div>
+                <p style="margin:0 0 6px; font-size:13px;">{{ fb.message }}</p>
+                {% if fb.admin_reply %}
+                  <div style="font-size:12.5px; color:var(--navy-800); padding-top:6px; border-top:1px dashed var(--beige-300);">
+                    <strong>Admin Reply:</strong> {{ fb.admin_reply }}
+                  </div>
+                {% endif %}
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p style="color:var(--ink-muted); font-size:13px; margin:0;">No feedback submitted yet.</p>
+        {% endif %}
+      </article>
+
+      <article class="card" style="border-color:rgba(180,68,54,0.3);">
+        <h3 style="font-size:1.1rem; color:var(--terracotta-600); margin-bottom:6px;">Danger Zone</h3>
+        <p style="font-size:13px; color:var(--ink-muted); margin-bottom:12px;">Deleting your account permanently removes your profile and all diagnostic reports.</p>
+        <form method="post" action="{{ url_for('profile') }}" onsubmit="return confirm('Permanently delete your account and all reports? This cannot be undone.');">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <input type="hidden" name="action" value="delete_account">
+          <button type="submit" class="btn btn-sm" style="background:var(--terracotta-600); color:#fff;">Delete My Account</button>
+        </form>
+      </article>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,100 @@
+﻿{% extends "admin/base_admin.html" %}
+{% block title %}User Management — Admin Console{% endblock %}
+{% block page_title %}User Management{% endblock %}
+
+{% block content %}
+<div class="adm-card" style="margin-bottom:18px;">
+  <form method="get" style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+    <input type="text" name="q" value="{{ search }}" placeholder="Search by name or email..." class="adm-input" style="max-width:300px;">
+    <select name="role" class="adm-select" style="max-width:150px;">
+      <option value="">All Roles</option>
+      <option value="user" {% if role_filter == 'user' %}selected{% endif %}>User</option>
+      <option value="admin" {% if role_filter == 'admin' %}selected{% endif %}>Admin</option>
+    </select>
+    <select name="status" class="adm-select" style="max-width:160px;">
+      <option value="">All Statuses</option>
+      <option value="active" {% if status_filter == 'active' %}selected{% endif %}>Active</option>
+      <option value="suspended" {% if status_filter == 'suspended' %}selected{% endif %}>Suspended</option>
+    </select>
+    <button type="submit" class="adm-btn adm-btn-primary">Filter</button>
+    <a href="{{ url_for('admin_users') }}" class="adm-btn adm-btn-outline">Reset</a>
+  </form>
+</div>
+
+<div class="adm-card">
+  <div class="adm-table-wrap">
+    <table class="adm-table">
+      <thead>
+        <tr>
+          <th>User</th>
+          <th>Role</th>
+          <th>Status</th>
+          <th>Reports</th>
+          <th>Streak</th>
+          <th>Joined</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for u in users %}
+          <tr>
+            <td>
+              <div style="font-weight:600;">{{ u.name }}</div>
+              <div style="font-size:12px; color:var(--adm-muted);">{{ u.email }}</div>
+            </td>
+            <td>
+              <span class="adm-badge {% if u.role == 'admin' %}adm-badge-indigo{% else %}adm-badge-slate{% endif %}">
+                {{ u.role|upper }}
+              </span>
+            </td>
+            <td>
+              {% if u.suspended %}
+                <span class="adm-badge adm-badge-rose">Suspended</span>
+              {% else %}
+                <span class="adm-badge adm-badge-emerald">Active</span>
+              {% endif %}
+            </td>
+            <td class="adm-mono">{{ u.report_count }}</td>
+            <td class="adm-mono">{{ u.streak_count or 0 }}d</td>
+            <td class="adm-mono" style="font-size:12px; color:var(--adm-muted);">{{ u.created_at or '—' }}</td>
+            <td>
+              {% if u.id != current_user.uid %}
+                <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                  <form method="post" action="{{ url_for('admin_user_action', uid=u.id) }}" style="margin:0;">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                    <input type="hidden" name="action" value="toggle_suspend">
+                    <button type="submit" class="adm-btn adm-btn-sm {% if u.suspended %}adm-btn-emerald{% else %}adm-btn-amber{% endif %}">
+                      {{ 'Unsuspend' if u.suspended else 'Suspend' }}
+                    </button>
+                  </form>
+                  <form method="post" action="{{ url_for('admin_user_action', uid=u.id) }}" style="margin:0;">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                    <input type="hidden" name="action" value="toggle_role">
+                    <button type="submit" class="adm-btn adm-btn-sm adm-btn-outline">
+                      {{ 'Make User' if u.role == 'admin' else 'Make Admin' }}
+                    </button>
+                  </form>
+                  <form method="post" action="{{ url_for('admin_user_action', uid=u.id) }}" style="margin:0;">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                    <input type="hidden" name="action" value="reset_pw">
+                    <button type="submit" class="adm-btn adm-btn-sm adm-btn-outline">Reset PW</button>
+                  </form>
+                  <form method="post" action="{{ url_for('admin_user_action', uid=u.id) }}" style="margin:0;" onsubmit="return confirm('Delete {{ u.email }} and all their reports?');">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                    <input type="hidden" name="action" value="delete">
+                    <button type="submit" class="adm-btn adm-btn-sm adm-btn-rose">Delete</button>
+                  </form>
+                </div>
+              {% else %}
+                <span style="font-size:12px; color:var(--adm-muted);">Current Admin</span>
+              {% endif %}
+            </td>
+          </tr>
+        {% else %}
+          <tr><td colspan="7" style="color:var(--adm-muted);">No matching users found.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

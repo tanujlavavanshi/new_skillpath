@@ -1,0 +1,43 @@
+﻿{% extends "admin/base_admin.html" %}
+{% block title %}Platform Settings — Admin Console{% endblock %}
+{% block page_title %}AI &amp; Platform Settings{% endblock %}
+
+{% block content %}
+<div class="adm-card" style="max-width:680px;">
+  <h2 style="margin:0 0 6px; font-size:1.05rem;">Runtime Configuration</h2>
+  <p style="margin:0 0 18px; font-size:13px; color:var(--adm-muted);">Changes take effect immediately without restarting the server.</p>
+
+  <form method="post" style="display:grid; gap:16px;">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+    <div>
+      <label style="display:block; font-size:12.5px; font-weight:600; margin-bottom:6px;">Primary Gemini Model</label>
+      <select name="gemini_model" class="adm-select">
+        {% for m in ['gemini-3.5-flash-lite', 'gemini-3.5-flash', 'gemini-flash-latest', 'gemini-flash-lite-latest'] %}
+          <option value="{{ m }}" {% if settings.gemini_model == m %}selected{% endif %}>{{ m }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div>
+      <label style="display:block; font-size:12.5px; font-weight:600; margin-bottom:6px;">Daily Diagnostic Limit per User (0 = Unlimited)</label>
+      <input type="number" name="daily_test_limit" min="0" max="100" value="{{ settings.daily_test_limit }}" class="adm-input">
+      <span style="font-size:12px; color:var(--adm-muted);">Protects the shared free-tier Gemini API quota from exhaustion.</span>
+    </div>
+
+    <div style="display:flex; align-items:center; gap:10px;">
+      <input type="checkbox" id="googleSign" name="google_signin_enabled" value="1" {% if settings.google_signin_enabled == '1' %}checked{% endif %}>
+      <label for="googleSign" style="font-size:13.5px;">Enable Google Sign-In (requires GOOGLE_CLIENT_ID in env)</label>
+    </div>
+
+    <div style="display:flex; align-items:center; gap:10px;">
+      <input type="checkbox" id="reuseQ" name="reuse_approved_questions" value="1" {% if settings.reuse_approved_questions == '1' %}checked{% endif %}>
+      <label for="reuseQ" style="font-size:13.5px;">Reuse Approved Question Bank items in new tests (saves AI calls)</label>
+    </div>
+
+    <div>
+      <button type="submit" class="adm-btn adm-btn-primary">Save Settings</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

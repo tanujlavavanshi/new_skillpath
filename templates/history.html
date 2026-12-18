@@ -1,0 +1,272 @@
+{% extends "base.html" %}
+{% block title %}History &amp; Progress Chart — SkillPath{% endblock %}
+
+{% block content %}
+<div style="margin: 14px auto 48px;">
+  <div style="display:flex; justify-content:space-between; align-items:flex-end; flex-wrap:wrap; gap:16px; margin-bottom:24px;" data-reveal>
+    <div>
+      <span class="badge badge-gold" style="margin-bottom:8px;">Analytics &amp; Archive</span>
+      <h1 style="font-size: clamp(2rem, 3.6vw, 2.75rem); margin-bottom:4px;">Your Readiness Journey</h1>
+      <p style="color:var(--ink-muted); margin:0; font-size:14.5px;">
+        Track how your diagnostic readiness evolves across attempts and revisit any report or answer breakdown.
+      </p>
+    </div>
+    <a href="{{ url_for('setup') }}" class="btn btn-gold">+ New Diagnostic</a>
+  </div>
+
+  <!-- KPI Summary Strip -->
+  <div class="grid-4" style="margin-bottom:24px;" data-reveal data-delay="60">
+    <div class="card" style="padding:18px 20px;">
+      <div style="font-size:12px; color:var(--ink-muted); font-weight:600;">Assessments Taken</div>
+      <div class="font-display" style="font-size:2.2rem; color:var(--navy-950);" data-count="{{ rows|length }}">0</div>
+    </div>
+    <div class="card" style="padding:18px 20px;">
+      <div style="font-size:12px; color:var(--ink-muted); font-weight:600;">Best Readiness</div>
+      <div class="font-display" style="font-size:2.2rem; color:var(--sage-600);" data-count="{{ best_pct }}" data-suffix="%">0%</div>
+    </div>
+    <div class="card" style="padding:18px 20px;">
+      <div style="font-size:12px; color:var(--ink-muted); font-weight:600;">Average Readiness</div>
+      <div class="font-display" style="font-size:2.2rem; color:var(--navy-800);" data-count="{{ avg_pct }}" data-suffix="%">0%</div>
+    </div>
+    <div class="card" style="padding:18px 20px;">
+      <div style="font-size:12px; color:var(--ink-muted); font-weight:600;">Latest Momentum</div>
+      <div class="font-display" style="font-size:2.2rem; color:{% if latest_delta is not none and latest_delta >= 0 %}var(--sage-600){% elif latest_delta is not none %}var(--terracotta-600){% else %}var(--gold-600){% endif %};">
+        {% if latest_delta is none %}&mdash;{% elif latest_delta >= 0 %}+{{ latest_delta }}%{% else %}{{ latest_delta }}%{% endif %}
+      </div>
+    </div>
+  </div>
+
+  {% if chart_data %}
+    <!-- Progress Chart & Skill Mastery -->
+    <div class="grid-2" style="margin-bottom:28px; grid-template-columns: 1.4fr 0.6fr;">
+      <article class="card" data-reveal data-delay="90">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
+          <div>
+            <h2 style="font-size:1.65rem;">Readiness Progress Chart</h2>
+            <span style="font-size:13px; color:var(--ink-muted);">Hover any milestone point to inspect details, click to open report.</span>
+          </div>
+          <span class="badge badge-beige">Target Benchmark: 70%</span>
+        </div>
+
+        <div class="chart-wrap" id="chartWrap">
+          <div class="chart-tooltip" id="chartTooltip"></div>
+          <svg id="progressChartSvg" viewBox="0 0 680 250" style="width:100%; min-width:460px; height:auto; overflow:visible;"></svg>
+        </div>
+      </article>
+
+      <article class="card" data-reveal data-delay="130">
+        <h2 style="font-size:1.65rem; margin-bottom:6px;">Skill Mastery</h2>
+        <p style="font-size:13px; color:var(--ink-muted); margin-top:0; margin-bottom:14px;">Average score by tested topic</p>
+        {% if skill_summary %}
+          <div style="display:grid; gap:11px;">
+            {% for sk in skill_summary %}
+              <div>
+                <div style="display:flex; justify-content:space-between; font-size:13px; margin-bottom:4px;">
+                  <strong style="color:var(--navy-900);">{{ sk.skill }}</strong>
+                  <span class="mono" style="font-weight:600;">{{ sk.avg }}%</span>
+                </div>
+                <div style="height:7px; background:var(--beige-200); border-radius:999px; overflow:hidden;">
+                  <div style="width:{{ sk.avg }}%; height:100%; border-radius:999px; background:{% if sk.avg >= 70 %}var(--sage-600){% elif sk.avg >= 45 %}var(--gold-500){% else %}var(--terracotta-600){% endif %};"></div>
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p style="color:var(--ink-muted); font-size:13.5px;">Complete an assessment to view topic averages.</p>
+        {% endif %}
+      </article>
+    </div>
+
+    <!-- Filterable History Cards -->
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:16px;" data-reveal>
+      <h2 style="font-size:1.75rem;">Past Reports</h2>
+      <input type="search" id="historySearch" class="input" placeholder="Filter by role or company..." style="max-width:290px; padding:9px 14px;">
+    </div>
+
+    <div style="display:grid; gap:14px;" id="historyList">
+      {% for r in rows %}
+        <article class="card card-hover history-row" data-query="{{ (r.role ~ ' ' ~ r.company)|lower }}" data-reveal>
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:16px;">
+            <div>
+              <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:6px;">
+                <span class="mono" style="font-size:12px; color:var(--ink-muted);">{{ r.created }}</span>
+                {% if r.shared %}
+                  <span class="badge badge-strong">Public Link</span>
+                {% else %}
+                  <span class="badge badge-beige">Private</span>
+                {% endif %}
+                {% if r.delta is not none %}
+                  <span class="badge {% if r.delta >= 0 %}badge-strong{% else %}badge-danger{% endif %}">
+                    {% if r.delta >= 0 %}+{{ r.delta }}%{% else %}{{ r.delta }}%{% endif %} vs prior
+                  </span>
+                {% endif %}
+              </div>
+              <h3 style="font-size:1.55rem; margin-bottom:4px;">
+                {{ r.role }} <span style="color:var(--gold-600); font-style:italic;">at {{ r.company }}</span>
+              </h3>
+              <div style="font-size:13px; color:var(--ink-muted); display:flex; gap:14px; flex-wrap:wrap;">
+                <span>Strong Topics: <strong>{{ r.strong_count }}</strong></span>
+                <span>Focus Topics: <strong>{{ r.weak_count }}</strong></span>
+                {% if r.total_tasks %}
+                  <span>Roadmap Checklist: <strong>{{ r.completed_tasks }}/{{ r.total_tasks }} ({{ r.roadmap_pct }}%)</strong></span>
+                {% endif %}
+              </div>
+            </div>
+
+            <div style="display:flex; align-items:center; gap:16px; flex-wrap:wrap;">
+              <div style="text-align:center; padding:8px 14px; border-radius:12px; background:var(--navy-900); color:var(--beige-50); min-width:86px;">
+                <div class="font-display" style="font-size:1.85rem; line-height:1; color:var(--gold-300);">{{ r.pct }}%</div>
+                <div style="font-size:10.5px; text-transform:uppercase; letter-spacing:0.08em;">Readiness</div>
+              </div>
+
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <a href="{{ url_for('report', token=r.token) }}" class="btn btn-primary btn-sm">Open Report</a>
+                <a href="{{ url_for('review_page', token=r.token) }}" class="btn btn-outline btn-sm">Answers</a>
+                <a href="{{ url_for('retake_report', token=r.token) }}" class="btn btn-outline btn-sm">Retake</a>
+                <form method="post" action="{{ url_for('delete_report', token=r.token) }}" onsubmit="return confirm('Delete this assessment report permanently?');" style="margin:0;">
+                  <button type="submit" class="btn btn-danger-ghost btn-sm">Delete</button>
+                </form>
+              </div>
+            </div>
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="card" style="text-align:center; padding:52px 24px;" data-reveal>
+      <h2 style="font-size:2rem; margin-bottom:10px;">No Assessments Recorded Yet</h2>
+      <p style="color:var(--ink-muted); max-width:440px; margin:0 auto 22px;">
+        Take your first diagnostic to unlock your readiness gauge, confidence matrix, and progress timeline.
+      </p>
+      <a href="{{ url_for('setup') }}" class="btn btn-primary">Start First Assessment &rarr;</a>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+{% if chart_data %}
+<script>
+(function () {
+  const data = {{ chart_data|tojson }};
+  const svg = document.getElementById("progressChartSvg");
+  const tooltip = document.getElementById("chartTooltip");
+  const wrap = document.getElementById("chartWrap");
+  if (!svg || !data.length) return;
+
+  const W = 680, H = 250;
+  const pad = { top: 24, right: 28, bottom: 38, left: 42 };
+  const plotW = W - pad.left - pad.right;
+  const plotH = H - pad.top - pad.bottom;
+
+  const ns = "http://www.w3.org/2000/svg";
+  function el(tag, attrs = {}) {
+    const node = document.createElementNS(ns, tag);
+    for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+    return node;
+  }
+
+  // Defs for area fill
+  const defs = el("defs");
+  const grad = el("linearGradient", { id: "areaNavyGold", x1: "0", y1: "0", x2: "0", y2: "1" });
+  grad.appendChild(el("stop", { offset: "0%", "stop-color": "#B89352", "stop-opacity": "0.35" }));
+  grad.appendChild(el("stop", { offset: "100%", "stop-color": "#B89352", "stop-opacity": "0.02" }));
+  defs.appendChild(grad);
+  svg.appendChild(defs);
+
+  // Grid lines (0, 25, 50, 70 benchmark, 100)
+  [0, 25, 50, 70, 100].forEach((val) => {
+    const y = pad.top + plotH * (1 - val / 100);
+    const isBench = val === 70;
+    svg.appendChild(el("line", {
+      x1: pad.left, y1: y, x2: W - pad.right, y2: y,
+      stroke: isBench ? "#B89352" : "rgba(13,27,52,0.1)",
+      "stroke-dasharray": isBench ? "5 5" : "none",
+      "stroke-width": isBench ? "1.5" : "1"
+    }));
+    const lbl = el("text", {
+      x: pad.left - 10, y: y + 4,
+      "text-anchor": "end",
+      "font-size": "11",
+      "font-family": "JetBrains Mono, monospace",
+      fill: isBench ? "#947236" : "#6b7280"
+    });
+    lbl.textContent = val + "%";
+    svg.appendChild(lbl);
+  });
+
+  const pts = data.map((d, i) => {
+    const x = data.length === 1 ? pad.left + plotW / 2 : pad.left + (plotW * i) / (data.length - 1);
+    const y = pad.top + plotH * (1 - d.pct / 100);
+    return { x, y, ...d };
+  });
+
+  if (pts.length > 1) {
+    const lineD = pts.map((p, i) => `${i === 0 ? "M" : "L"} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(" ");
+    const areaD = `${lineD} L ${pts[pts.length - 1].x.toFixed(1)} ${(pad.top + plotH).toFixed(1)} L ${pts[0].x.toFixed(1)} ${(pad.top + plotH).toFixed(1)} Z`;
+
+    svg.appendChild(el("path", { d: areaD, fill: "url(#areaNavyGold)" }));
+    svg.appendChild(el("path", {
+      d: lineD,
+      fill: "none",
+      stroke: "#0D1B34",
+      "stroke-width": "3",
+      "stroke-linecap": "round",
+      "stroke-linejoin": "round",
+      class: "chart-line-anim"
+    }));
+  }
+
+  pts.forEach((p, idx) => {
+    // X-axis date label
+    const xLbl = el("text", {
+      x: p.x, y: H - 12,
+      "text-anchor": "middle",
+      "font-size": "10.5",
+      "font-family": "JetBrains Mono, monospace",
+      fill: "#4b576b"
+    });
+    xLbl.textContent = p.created.slice(5);
+    svg.appendChild(xLbl);
+
+    const g = el("g", { style: "cursor:pointer;" });
+    const outer = el("circle", { cx: p.x, cy: p.y, r: "9", fill: "rgba(212,180,124,0.28)" });
+    const dot = el("circle", { cx: p.x, cy: p.y, r: "5.2", fill: "#0D1B34", stroke: "#D4B47C", "stroke-width": "2.4" });
+    g.appendChild(outer);
+    g.appendChild(dot);
+
+    g.addEventListener("mouseenter", () => {
+      dot.setAttribute("r", "7");
+      tooltip.innerHTML = `<strong>${p.role}</strong> (${p.company})<br><span class="mono">${p.pct}% Readiness &middot; ${p.created}</span>`;
+      const rect = svg.getBoundingClientRect();
+      const wrapRect = wrap.getBoundingClientRect();
+      const leftPx = (p.x / W) * rect.width + (rect.left - wrapRect.left);
+      const topPx = (p.y / H) * rect.height + (rect.top - wrapRect.top);
+      tooltip.style.left = leftPx + "px";
+      tooltip.style.top = topPx + "px";
+      tooltip.style.opacity = "1";
+    });
+    g.addEventListener("mouseleave", () => {
+      dot.setAttribute("r", "5.2");
+      tooltip.style.opacity = "0";
+    });
+    g.addEventListener("click", () => {
+      window.location.href = `/report/${p.token}`;
+    });
+    svg.appendChild(g);
+  });
+
+  // Search filter
+  const search = document.getElementById("historySearch");
+  if (search) {
+    search.addEventListener("input", () => {
+      const q = search.value.trim().toLowerCase();
+      document.querySelectorAll(".history-row").forEach((row) => {
+        row.style.display = !q || row.dataset.query.includes(q) ? "block" : "none";
+      });
+    });
+  }
+})();
+</script>
+{% endif %}
+{% endblock %}

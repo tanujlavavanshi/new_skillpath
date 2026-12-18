@@ -1,0 +1,255 @@
+{% extends "base.html" %}
+{% block title %}Configure Assessment — SkillPath{% endblock %}
+
+{% block content %}
+<div class="container-narrow" style="margin: 22px auto 44px;">
+  <div style="margin-bottom: 24px;" data-reveal>
+    <span class="badge badge-gold" style="margin-bottom:10px;">Step 1 of 2 &middot; Target Profile</span>
+    <h1 style="font-size: clamp(2rem, 3.6vw, 2.8rem); margin-bottom: 8px;">Where are you aiming next?</h1>
+    <p style="color:var(--ink-muted); max-width:620px;">
+      Pick a preset, choose from curated roles and companies, or type your own. SkillPath will generate a tailored 10-question diagnostic calibrated to your experience.
+    </p>
+  </div>
+
+  <div class="card card-hover" data-reveal data-delay="90">
+    <div class="preset-panel" style="margin-bottom: 22px;">
+      <span style="font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:0.08em; color:var(--navy-700);">Quick-Fill Career Presets</span>
+      <div class="preset-row">
+        <button type="button" class="preset-btn" data-role="Backend Engineer" data-company="Stripe" data-years="2" data-skills="Python, PostgreSQL, REST APIs, Redis, System Design">Backend @ Stripe</button>
+        <button type="button" class="preset-btn" data-role="Frontend Engineer" data-company="Vercel" data-years="2" data-skills="TypeScript, React, Next.js, CSS, Web Performance">Frontend @ Vercel</button>
+        <button type="button" class="preset-btn" data-role="Machine Learning Engineer" data-company="Google" data-years="1" data-skills="Python, PyTorch, SQL, Linear Algebra, Transformers">ML Engineer @ Google</button>
+        <button type="button" class="preset-btn" data-role="Full-Stack Developer" data-company="Linear" data-years="3" data-skills="TypeScript, Node.js, React, GraphQL, PostgreSQL">Full-Stack @ Linear</button>
+        <button type="button" class="preset-btn" data-role="Software Development Engineer" data-company="Amazon" data-years="1" data-skills="Java, Data Structures, Algorithms, OOP, System Design">SDE @ Amazon</button>
+        <button type="button" class="preset-btn" data-role="Data Engineer" data-company="Databricks" data-years="2" data-skills="Python, SQL, Apache Spark, ETL, Data Modeling">Data Eng @ Databricks</button>
+        <button type="button" class="preset-btn" data-role="DevOps / SRE Engineer" data-company="Cloudflare" data-years="2" data-skills="Linux, Docker, Kubernetes, CI/CD, Networking">DevOps @ Cloudflare</button>
+        <button type="button" class="preset-btn" data-role="Mobile Engineer" data-company="Uber" data-years="2" data-skills="Kotlin, Swift, REST APIs, Concurrency, Mobile Architecture">Mobile @ Uber</button>
+      </div>
+    </div>
+
+    <form method="post" id="setupForm">
+      <div class="grid-2">
+        <div class="field">
+          <label for="roleInput">Target Role <span style="font-weight:400; color:var(--ink-muted);">(select or type custom)</span></label>
+          <input id="roleInput" class="input" type="text" name="role" list="roleOptions" value="{{ p.get('role', '') }}" placeholder="Choose or type a role..." required>
+          <datalist id="roleOptions">
+            <option value="Software Engineer">
+            <option value="Software Development Engineer">
+            <option value="Backend Engineer">
+            <option value="Frontend Engineer">
+            <option value="Full-Stack Developer">
+            <option value="Machine Learning Engineer">
+            <option value="AI / LLM Engineer">
+            <option value="Data Scientist">
+            <option value="Data Engineer">
+            <option value="Data Analyst">
+            <option value="DevOps / SRE Engineer">
+            <option value="Cloud Architect">
+            <option value="Android Developer">
+            <option value="iOS Developer">
+            <option value="Mobile Engineer">
+            <option value="Cybersecurity Engineer">
+            <option value="QA / Automation Engineer">
+            <option value="Technical Product Manager">
+          </datalist>
+          <div class="chip-picker" id="roleChips">
+            <button type="button" class="mini-chip" data-target="role" data-val="Software Engineer">Software Engineer</button>
+            <button type="button" class="mini-chip" data-target="role" data-val="Backend Engineer">Backend</button>
+            <button type="button" class="mini-chip" data-target="role" data-val="Frontend Engineer">Frontend</button>
+            <button type="button" class="mini-chip" data-target="role" data-val="Full-Stack Developer">Full-Stack</button>
+            <button type="button" class="mini-chip" data-target="role" data-val="AI / LLM Engineer">AI / LLM</button>
+            <button type="button" class="mini-chip" data-target="role" data-val="Data Scientist">Data Scientist</button>
+            <button type="button" class="mini-chip" data-target="role" data-val="DevOps / SRE Engineer">DevOps / SRE</button>
+            <button type="button" class="mini-chip" data-target="role" data-val="Cybersecurity Engineer">Security</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="companyInput">Target Company <span style="font-weight:400; color:var(--ink-muted);">(select or type custom)</span></label>
+          <input id="companyInput" class="input" type="text" name="company" list="companyOptions" value="{{ p.get('company', '') }}" placeholder="Choose or type a company...">
+          <datalist id="companyOptions">
+            <option value="Google">
+            <option value="Microsoft">
+            <option value="Amazon">
+            <option value="Meta">
+            <option value="Apple">
+            <option value="Netflix">
+            <option value="OpenAI">
+            <option value="Nvidia">
+            <option value="Stripe">
+            <option value="Vercel">
+            <option value="Linear">
+            <option value="Databricks">
+            <option value="Cloudflare">
+            <option value="Atlassian">
+            <option value="Uber">
+            <option value="Airbnb">
+            <option value="Adobe">
+            <option value="Flipkart">
+            <option value="Razorpay">
+            <option value="Zomato">
+            <option value="FAANG / Big Tech">
+            <option value="High-Growth Startup">
+          </datalist>
+          <div class="chip-picker" id="companyChips">
+            <button type="button" class="mini-chip" data-target="company" data-val="Google">Google</button>
+            <button type="button" class="mini-chip" data-target="company" data-val="Microsoft">Microsoft</button>
+            <button type="button" class="mini-chip" data-target="company" data-val="Amazon">Amazon</button>
+            <button type="button" class="mini-chip" data-target="company" data-val="Meta">Meta</button>
+            <button type="button" class="mini-chip" data-target="company" data-val="Nvidia">Nvidia</button>
+            <button type="button" class="mini-chip" data-target="company" data-val="Stripe">Stripe</button>
+            <button type="button" class="mini-chip" data-target="company" data-val="Razorpay">Razorpay</button>
+            <button type="button" class="mini-chip" data-target="company" data-val="Flipkart">Flipkart</button>
+            <button type="button" class="mini-chip" data-target="company" data-val="High-Growth Startup">Startup</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="yearsInput">Years of Relevant Experience</label>
+        <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+          <input id="yearsInput" class="input" type="number" name="years" min="0" max="40" step="0.5" value="{{ p.get('years', '1') }}" style="max-width: 150px;">
+          <div class="chip-picker" style="margin-top:0;">
+            <button type="button" class="mini-chip" data-target="years" data-val="0">Fresher (0y)</button>
+            <button type="button" class="mini-chip" data-target="years" data-val="1">Junior (1y)</button>
+            <button type="button" class="mini-chip" data-target="years" data-val="3">Mid (3y)</button>
+            <button type="button" class="mini-chip" data-target="years" data-val="6">Senior (6y)</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="skillInline">Skills You Claim to Know <span style="font-weight:400; color:var(--ink-muted);">(press Enter, comma, or tap quick-add below)</span></label>
+        <div class="tag-box" id="tagBox">
+          <input type="text" id="skillInline" class="tag-input-inline" placeholder="e.g. Python, SQL, Docker...">
+        </div>
+        <input type="hidden" name="skills" id="skillsHidden" value="{{ (p.get('skills') or [])|join(', ') }}">
+        <div class="chip-picker" style="margin-top:10px;">
+          {% for sk in ['Python', 'JavaScript', 'TypeScript', 'React', 'SQL', 'Java', 'C++', 'Node.js', 'Docker', 'AWS', 'System Design', 'DSA'] %}
+            <button type="button" class="mini-chip skill-suggest" data-skill="{{ sk }}">+ {{ sk }}</button>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:14px; margin-top:24px;">
+        <span style="font-size:13px; color:var(--ink-muted);">
+          10 adaptive MCQs &middot; ~5 mins &middot; Instant roadmap &amp; PDF export
+        </span>
+        <button type="submit" class="btn btn-primary">
+          Generate Diagnostic Test &rarr;
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Loading Overlay -->
+<div class="loading-overlay" id="setupLoading">
+  <div class="card card-navy loading-card">
+    <div class="spinner-ring"></div>
+    <h2 style="font-size:1.7rem; margin-bottom:8px;">Crafting Your Diagnostic</h2>
+    <p style="color:var(--beige-200); font-size:14px; margin:0;">
+      Synthesizing 10 role-specific questions calibrated to your claimed stack and target company...
+    </p>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  const tagBox = document.getElementById("tagBox");
+  const inlineInput = document.getElementById("skillInline");
+  const hiddenInput = document.getElementById("skillsHidden");
+  const roleInput = document.getElementById("roleInput");
+  const companyInput = document.getElementById("companyInput");
+  const yearsInput = document.getElementById("yearsInput");
+
+  let skills = (hiddenInput.value || "")
+    .split(",")
+    .map((s) => s.trim())
+    .filter((s) => s && s !== "none yet");
+
+  function syncSkills() {
+    hiddenInput.value = skills.join(", ");
+    tagBox.querySelectorAll(".skill-pill").forEach((el) => el.remove());
+    skills.forEach((skill, idx) => {
+      const pill = document.createElement("span");
+      pill.className = "skill-pill";
+      pill.innerHTML = `<span></span><button type="button" aria-label="Remove ${skill}">&times;</button>`;
+      pill.querySelector("span").textContent = skill;
+      pill.querySelector("button").addEventListener("click", () => {
+        skills.splice(idx, 1);
+        syncSkills();
+      });
+      tagBox.insertBefore(pill, inlineInput);
+    });
+  }
+
+  function addSkill(raw) {
+    raw
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean)
+      .forEach((item) => {
+        if (!skills.some((s) => s.toLowerCase() === item.toLowerCase())) {
+          skills.push(item);
+        }
+      });
+    inlineInput.value = "";
+    syncSkills();
+  }
+
+  inlineInput.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" || e.key === ",") {
+      e.preventDefault();
+      if (inlineInput.value.trim()) addSkill(inlineInput.value);
+    } else if (e.key === "Backspace" && !inlineInput.value && skills.length) {
+      skills.pop();
+      syncSkills();
+    }
+  });
+
+  inlineInput.addEventListener("blur", () => {
+    if (inlineInput.value.trim()) addSkill(inlineInput.value);
+  });
+
+  tagBox.addEventListener("click", () => inlineInput.focus());
+
+  document.querySelectorAll(".preset-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".preset-btn").forEach((b) => b.classList.remove("is-active"));
+      btn.classList.add("is-active");
+      roleInput.value = btn.dataset.role;
+      companyInput.value = btn.dataset.company;
+      yearsInput.value = btn.dataset.years;
+      skills = btn.dataset.skills.split(",").map((s) => s.trim());
+      syncSkills();
+      window.showToast("Loaded preset: " + btn.textContent);
+    });
+  });
+
+  document.querySelectorAll(".mini-chip[data-target]").forEach((chip) => {
+    chip.addEventListener("click", () => {
+      const target = chip.dataset.target;
+      const val = chip.dataset.val;
+      if (target === "role") roleInput.value = val;
+      if (target === "company") companyInput.value = val;
+      if (target === "years") yearsInput.value = val;
+      chip.parentElement.querySelectorAll(".mini-chip").forEach((c) => c.classList.remove("is-selected"));
+      chip.classList.add("is-selected");
+    });
+  });
+
+  document.querySelectorAll(".skill-suggest").forEach((btn) => {
+    btn.addEventListener("click", () => addSkill(btn.dataset.skill));
+  });
+
+  document.getElementById("setupForm").addEventListener("submit", () => {
+    if (inlineInput.value.trim()) addSkill(inlineInput.value);
+    document.getElementById("setupLoading").classList.add("active");
+  });
+
+  syncSkills();
+})();
+</script>
+{% endblock %}

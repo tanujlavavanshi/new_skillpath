@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+{% block title %}SkillPath — Measure Your Readiness &amp; Chart Your Path{% endblock %}
+
+{% block content %}
+<section class="hero-grid">
+  <div data-reveal>
+    <div class="hero-eyebrow">
+      <span class="pulse-dot"></span>
+      AI-Powered Technical Diagnostic &amp; Career Atlas
+    </div>
+    <h1 class="hero-title">
+      Know exactly where you stand before the <em>real interview.</em>
+    </h1>
+    <p class="hero-lead">
+      Take a targeted 10-question diagnostic calibrated with your confidence level. Uncover blind spots, review every answer, track progress over time, and follow an interactive journey roadmap.
+    </p>
+
+    <div class="feature-pills">
+      <div class="feature-mini">
+        <strong>Confidence Calibration</strong>
+        <span>Detects overconfident blind spots vs. true strengths.</span>
+      </div>
+      <div class="feature-mini">
+        <strong>Answer Review &amp; Notes</strong>
+        <span>Inspect every question, choice, and one-line explanation.</span>
+      </div>
+      <div class="feature-mini">
+        <strong>Journey Roadmap &amp; .ics</strong>
+        <span>Scroll-animated milestones with forgetting-curve dates.</span>
+      </div>
+      <div class="feature-mini">
+        <strong>Progress Chart &amp; PDF</strong>
+        <span>Track readiness over time, share links, or export PDF.</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="card card-hover auth-card" id="authCard" data-reveal data-delay="120">
+    <div class="auth-tabs" role="tablist">
+      <button type="button" class="auth-tab active" data-tab="loginPane">Sign In</button>
+      <button type="button" class="auth-tab" data-tab="signupPane">Create Account</button>
+    </div>
+
+    <div id="loginPane">
+      <form method="post" action="{{ url_for('login') }}">
+        <div class="field">
+          <label for="login-email">Email Address</label>
+          <input id="login-email" class="input" type="email" name="email" placeholder="you@example.com" required>
+        </div>
+        <div class="field">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <label for="login-pw" style="margin-bottom:6px;">Password</label>
+            <a href="{{ url_for('forgot') }}" style="font-size:12.5px; font-weight:600;">Forgot password?</a>
+          </div>
+          <input id="login-pw" class="input" type="password" name="password" placeholder="••••••••" required>
+        </div>
+        <button class="btn btn-primary" style="width:100%; margin-top:6px;" type="submit">Sign In to SkillPath</button>
+      </form>
+    </div>
+
+    <div id="signupPane" style="display:none;">
+      <form method="post" action="{{ url_for('signup') }}">
+        <div class="field">
+          <label for="signup-name">Full Name</label>
+          <input id="signup-name" class="input" type="text" name="name" placeholder="Aarav Mehta" required>
+        </div>
+        <div class="field">
+          <label for="signup-email">Email Address</label>
+          <input id="signup-email" class="input" type="email" name="email" placeholder="you@example.com" required>
+        </div>
+        <div class="field">
+          <label for="signup-pw">Password (min 6 characters)</label>
+          <input id="signup-pw" class="input" type="password" name="password" minlength="6" placeholder="Create a secure password" required>
+        </div>
+        <button class="btn btn-primary" style="width:100%; margin-top:6px;" type="submit">Create Free Account</button>
+      </form>
+    </div>
+
+    <div class="divider-or">or continue with</div>
+
+    <a href="{{ url_for('google_start') }}" class="btn btn-google" title="{% if not google %}Requires GOOGLE_CLIENT_ID in .env{% endif %}">
+      <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+        <path fill="#EA4335" d="M12 10.2v3.9h5.5c-.24 1.25-.96 2.31-2.04 3.02l3.3 2.56c1.92-1.77 3.04-4.38 3.04-7.48 0-.72-.06-1.41-.19-2.08H12z"/>
+        <path fill="#34A853" d="M12 22c2.75 0 5.06-.91 6.75-2.47l-3.3-2.56c-.91.61-2.08.97-3.45.97-2.65 0-4.9-1.79-5.7-4.2H2.89v2.64C4.57 19.72 8.01 22 12 22z"/>
+        <path fill="#FBBC05" d="M6.3 13.74A5.98 5.98 0 0 1 5.99 12c0-.6.11-1.19.31-1.74V7.62H2.89A9.98 9.98 0 0 0 2 12c0 1.61.39 3.14 1.08 4.38l3.22-2.64z"/>
+        <path fill="#4285F4" d="M12 6.06c1.5 0 2.84.52 3.9 1.53l2.92-2.92C17.05 3.02 14.74 2 12 2 8.01 2 4.57 4.28 2.89 7.62l3.41 2.64c.8-2.41 3.05-4.2 5.7-4.2z"/>
+      </svg>
+      <span>Sign in with Google</span>
+    </a>
+    {% if not google %}
+      <p style="font-size:11.5px; color:var(--ink-muted); text-align:center; margin:10px 0 0;">
+        Add <code class="mono">GOOGLE_CLIENT_ID</code> &amp; <code class="mono">GOOGLE_CLIENT_SECRET</code> in <code class="mono">.env</code> to activate OAuth.
+      </p>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  document.querySelectorAll(".auth-tab").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".auth-tab").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      const target = btn.dataset.tab;
+      document.getElementById("loginPane").style.display = target === "loginPane" ? "block" : "none";
+      document.getElementById("signupPane").style.display = target === "signupPane" ? "block" : "none";
+    });
+  });
+
+  const authCard = document.getElementById("authCard");
+  if (authCard) {
+    authCard.addEventListener("mousemove", (e) => {
+      const r = authCard.getBoundingClientRect();
+      authCard.style.setProperty("--card-mx", `${e.clientX - r.left}px`);
+      authCard.style.setProperty("--card-my", `${e.clientY - r.top}px`);
+    });
+  }
+</script>
+{% endblock %}

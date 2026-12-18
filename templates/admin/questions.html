@@ -1,0 +1,71 @@
+﻿{% extends "admin/base_admin.html" %}
+{% block title %}Question Bank — Admin Console{% endblock %}
+{% block page_title %}AI Question Bank{% endblock %}
+
+{% block content %}
+<div class="adm-card" style="margin-bottom:18px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+  <div style="display:flex; gap:8px; flex-wrap:wrap;">
+    <a href="{{ url_for('admin_questions', status='all') }}" class="adm-btn adm-btn-sm {% if status == 'all' %}adm-btn-primary{% else %}adm-btn-outline{% endif %}">All ({{ counts.all }})</a>
+    <a href="{{ url_for('admin_questions', status='pending') }}" class="adm-btn adm-btn-sm {% if status == 'pending' %}adm-btn-primary{% else %}adm-btn-outline{% endif %}">Pending ({{ counts.pending }})</a>
+    <a href="{{ url_for('admin_questions', status='approved') }}" class="adm-btn adm-btn-sm {% if status == 'approved' %}adm-btn-primary{% else %}adm-btn-outline{% endif %}">Approved ({{ counts.approved }})</a>
+    <a href="{{ url_for('admin_questions', status='flagged') }}" class="adm-btn adm-btn-sm {% if status == 'flagged' %}adm-btn-primary{% else %}adm-btn-outline{% endif %}">Flagged ({{ counts.flagged }})</a>
+  </div>
+  <span style="font-size:12.5px; color:var(--adm-muted);">Approved questions are reused in future diagnostics to improve consistency and save Gemini quota.</span>
+</div>
+
+<div style="display:grid; gap:14px;">
+  {% for q_item in questions %}
+    <div class="adm-card">
+      <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px; flex-wrap:wrap; margin-bottom:10px;">
+        <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+          <span class="adm-badge adm-badge-indigo">{{ q_item.skill }}</span>
+          <span style="font-size:12px; color:var(--adm-muted);">{{ q_item.role }}</span>
+          <span class="adm-badge {% if q_item.status == 'approved' %}adm-badge-emerald{% elif q_item.status == 'flagged' %}adm-badge-rose{% else %}adm-badge-amber{% endif %}">
+            {{ q_item.status|upper }}
+          </span>
+          <span class="adm-mono" style="font-size:11.5px; color:var(--adm-muted);">Used {{ q_item.times_used }}x</span>
+        </div>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <form method="post" action="{{ url_for('admin_question_action', qid=q_item.id) }}" style="margin:0;">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <input type="hidden" name="action" value="approve">
+            <button type="submit" class="adm-btn adm-btn-sm adm-btn-emerald">Approve</button>
+          </form>
+          <form method="post" action="{{ url_for('admin_question_action', qid=q_item.id) }}" style="margin:0;">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <input type="hidden" name="action" value="flag">
+            <button type="submit" class="adm-btn adm-btn-sm adm-btn-amber">Flag</button>
+          </form>
+          <form method="post" action="{{ url_for('admin_question_action', qid=q_item.id) }}" style="margin:0;" onsubmit="return confirm('Delete this question?');">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <input type="hidden" name="action" value="delete">
+            <button type="submit" class="adm-btn adm-btn-sm adm-btn-rose">Delete</button>
+          </form>
+        </div>
+      </div>
+
+      <form method="post" action="{{ url_for('admin_question_action', qid=q_item.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <input type="hidden" name="action" value="edit">
+        <div style="margin-bottom:8px;">
+          <input type="text" name="question" value="{{ q_item.question }}" class="adm-input" style="font-weight:600;">
+        </div>
+        <div style="display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:8px; margin-bottom:8px;">
+          {% for opt in q_item.options_list %}
+            <div style="display:flex; align-items:center; gap:6px;">
+              <input type="radio" name="answer" value="{{ loop.index0 }}" {% if loop.index0 == q_item.answer %}checked{% endif %} title="Correct answer">
+              <input type="text" name="opt{{ loop.index0 }}" value="{{ opt }}" class="adm-input" style="padding:6px 10px; font-size:12.5px;">
+            </div>
+          {% endfor %}
+        </div>
+        <div style="display:flex; gap:8px; align-items:center;">
+          <input type="text" name="why" value="{{ q_item.why }}" placeholder="Explanation..." class="adm-input" style="padding:6px 10px; font-size:12.5px;">
+          <button type="submit" class="adm-btn adm-btn-sm adm-btn-primary">Save Edit</button>
+        </div>
+      </form>
+    </div>
+  {% else %}
+    <div class="adm-card" style="color:var(--adm-muted);">No questions in this filter yet. Questions are automatically saved as users take AI diagnostics.</div>
+  {% endfor %}
+</div>
+{% endblock %}
