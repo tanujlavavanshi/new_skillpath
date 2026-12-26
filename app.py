@@ -53,7 +53,7 @@ def q(sql, args=(), one=False):
         con.row_factory = sqlite3.Row
         cur = con.cursor()
     try:
-        cur.execute(sql, args)
+        cur.execute(sql, args if args else None)
         rows = cur.fetchall() if cur.description else []
         con.commit()
     finally:
@@ -1320,6 +1320,17 @@ def admin_dashboard():
         daily_max = max(daily_max, t_c, u_c)
         daily_series.append({"date": ds, "label": dt.strftime("%d %b"), "tests": t_c, "signups": u_c})
 
+    pct_rows = q("SELECT pct FROM reports")
+    r_low = sum(1 for r in pct_rows if (r["pct"] or 0) < 40)
+    r_mid = sum(1 for r in pct_rows if 40 <= (r["pct"] or 0) < 70)
+    r_high = sum(1 for r in pct_rows if (r["pct"] or 0) >= 70)
+    r_max = max(1, r_low, r_mid, r_high)
+
+    qb_approved = q("SELECT COUNT(*) AS c FROM question_bank WHERE status='approved'", one=True)["c"]
+    qb_pending = q("SELECT COUNT(*) AS c FROM question_bank WHERE status='pending'", one=True)["c"]
+    qb_flagged = q("SELECT COUNT(*) AS c FROM question_bank WHERE status='flagged'", one=True)["c"]
+    qb_total = qb_approved + qb_pending + qb_flagged
+
     return render_template(
         "admin/dashboard.html",
         kpis={
@@ -1334,6 +1345,12 @@ def admin_dashboard():
         daily_series=daily_series,
         daily_max=daily_max,
         cal=aggregate_admin_calibration(),
+        readiness_buckets=[
+            {"label": "Needs Focus (<40%)", "count": r_low, "pct": round(100 * r_low / r_max), "color": "#9E3B33"},
+            {"label": "Developing (40-69%)", "count": r_mid, "pct": round(100 * r_mid / r_max), "color": "#D4AF37"},
+            {"label": "Ready (70-100%)", "count": r_high, "pct": round(100 * r_high / r_max), "color": "#2E6F56"},
+        ],
+        qb_counts={"approved": qb_approved, "pending": qb_pending, "flagged": qb_flagged, "total": qb_total},
         recent_ai=q("SELECT * FROM ai_logs ORDER BY id DESC LIMIT 6"),
         recent_audit=q("SELECT * FROM audit_logs ORDER BY id DESC LIMIT 6"),
     )
@@ -1377,6 +1394,8 @@ def admin_insights():
         cal=cal,
         total_answers=total_answers,
         overconf_pct=overconf_pct,
+        max_role_cnt=max([r["cnt"] for r in top_roles], default=1),
+        max_weak_cnt=max([t["weak_cnt"] for t in weak_topics], default=1),
     )
 
 
@@ -1599,7 +1618,7 @@ def admin_ai_monitor():
     total = q("SELECT COUNT(*) AS c FROM ai_logs", one=True)["c"]
     ok = q("SELECT COUNT(*) AS c FROM ai_logs WHERE status='success'", one=True)["c"]
     avg_lat = q("SELECT AVG(latency_ms) AS a FROM ai_logs", one=True)["a"]
-    quota = q("SELECT COUNT(*) AS c FROM ai_logs WHERE error_msg LIKE '%429%'", one=True)["c"]
+    quota = q("SELECT COUNT(*) AS c FROM ai_logs WHERE error_msg LIKE ?", ("%429%",), one=True)["c"]
     return render_template(
         "admin/ai_monitor.html",
         logs=logs,

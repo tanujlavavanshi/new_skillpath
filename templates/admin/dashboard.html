@@ -103,6 +103,76 @@
   </div>
 </div>
 
+<!-- Pictorial Insights: Readiness Distribution & Question Bank Donut -->
+<div class="adm-grid-2" style="margin-bottom:20px;">
+  <div class="adm-card adm-card-hover">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+      <div>
+        <h2 class="adm-display" style="margin:0; font-size:1.45rem; font-weight:400;">Readiness Score Distribution</h2>
+        <span style="font-size:12px; color:var(--adm-muted);">How students distribute across readiness tiers</span>
+      </div>
+      <span class="adm-badge adm-badge-indigo">{{ kpis.total_reports }} Reports</span>
+    </div>
+    <div style="display:grid; gap:14px;">
+      {% for b in readiness_buckets %}
+        <div>
+          <div style="display:flex; justify-content:space-between; font-size:12.5px; margin-bottom:6px;">
+            <span style="font-weight:500;">{{ b.label }}</span>
+            <span class="adm-mono" style="color:var(--adm-muted);">{{ b.count }} reports</span>
+          </div>
+          <div style="height:14px; background:var(--adm-surface-2); border:1px solid var(--adm-border); position:relative;">
+            <div style="height:100%; width:{{ b.pct }}%; background:{{ b.color }}; transition:width 0.7s ease;"></div>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="adm-card adm-card-hover">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+      <div>
+        <h2 class="adm-display" style="margin:0; font-size:1.45rem; font-weight:400;">Question Bank Breakdown</h2>
+        <span style="font-size:12px; color:var(--adm-muted);">Approved questions are reused to save AI quota</span>
+      </div>
+      <a href="{{ url_for('admin_questions') }}" class="adm-btn adm-btn-outline adm-btn-sm">Manage Bank</a>
+    </div>
+    <div style="display:flex; align-items:center; gap:28px; flex-wrap:wrap;">
+      {% set qtot = qb_counts.total if qb_counts.total > 0 else 1 %}
+      {% set circ = 251.3 %}
+      {% set len_app = (qb_counts.approved / qtot * circ)|round(1) %}
+      {% set len_pen = (qb_counts.pending / qtot * circ)|round(1) %}
+      {% set len_flg = (qb_counts.flagged / qtot * circ)|round(1) %}
+      <svg width="124" height="124" viewBox="0 0 100 100" style="flex-shrink:0;">
+        <circle cx="50" cy="50" r="40" fill="none" stroke="#EBE5DE" stroke-width="12"/>
+        {% if qb_counts.total > 0 %}
+          <circle cx="50" cy="50" r="40" fill="none" stroke="#2E6F56" stroke-width="12"
+                  stroke-dasharray="{{ len_app }} {{ circ }}" transform="rotate(-90 50 50)"/>
+          <circle cx="50" cy="50" r="40" fill="none" stroke="#D4AF37" stroke-width="12"
+                  stroke-dasharray="{{ len_pen }} {{ circ }}" stroke-dashoffset="-{{ len_app }}" transform="rotate(-90 50 50)"/>
+          <circle cx="50" cy="50" r="40" fill="none" stroke="#9E3B33" stroke-width="12"
+                  stroke-dasharray="{{ len_flg }} {{ circ }}" stroke-dashoffset="-{{ len_app + len_pen }}" transform="rotate(-90 50 50)"/>
+        {% endif %}
+        <text x="50" y="48" text-anchor="middle" font-family="Playfair Display, serif" font-size="18" fill="#1A1A1A">{{ qb_counts.total }}</text>
+        <text x="50" y="62" text-anchor="middle" font-size="8" fill="#6C6863" letter-spacing="1">TOTAL</text>
+      </svg>
+      <div style="display:grid; gap:10px; font-size:13px; flex:1;">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <span><span style="color:#2E6F56;">&#9632;</span> Approved (Reused)</span>
+          <strong class="adm-mono">{{ qb_counts.approved }}</strong>
+        </div>
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <span><span style="color:#D4AF37;">&#9632;</span> Pending Review</span>
+          <strong class="adm-mono">{{ qb_counts.pending }}</strong>
+        </div>
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <span><span style="color:#9E3B33;">&#9632;</span> Flagged</span>
+          <strong class="adm-mono">{{ qb_counts.flagged }}</strong>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
 <div class="adm-grid-2">
   <div class="adm-card">
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">

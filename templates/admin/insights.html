@@ -1,29 +1,32 @@
-﻿{% extends "admin/base_admin.html" %}
+{% extends "admin/base_admin.html" %}
 {% block title %}Skill Insights — Admin Console{% endblock %}
 {% block page_title %}Skill &amp; Calibration Insights{% endblock %}
 
 {% block content %}
 <div class="adm-grid-2" style="margin-bottom:20px;">
-  <div class="adm-card">
-    <h2 style="margin:0 0 14px; font-size:1rem;">Most Chosen Target Roles</h2>
-    <table class="adm-table">
-      <thead><tr><th>Role</th><th>Diagnostics</th><th>Avg Readiness</th></tr></thead>
-      <tbody>
-        {% for r in top_roles %}
-          <tr>
-            <td><strong>{{ r.role }}</strong></td>
-            <td class="adm-mono">{{ r.cnt }}</td>
-            <td class="adm-mono">{{ r.avg_pct }}%</td>
-          </tr>
-        {% else %}
-          <tr><td colspan="3" style="color:var(--adm-muted);">No data yet.</td></tr>
-        {% endfor %}
-      </tbody>
-    </table>
+  <div class="adm-card adm-card-hover">
+    <h2 class="adm-display" style="margin:0 0 6px; font-size:1.45rem; font-weight:400;">Most Chosen Target Roles</h2>
+    <p style="margin:0 0 16px; font-size:12px; color:var(--adm-muted);">Visual popularity &amp; average readiness by role</p>
+    <div style="display:grid; gap:12px;">
+      {% for r in top_roles %}
+        <div>
+          <div style="display:flex; justify-content:space-between; font-size:13px; margin-bottom:5px;">
+            <strong>{{ r.role }}</strong>
+            <span class="adm-mono" style="color:var(--adm-muted);">{{ r.cnt }} tests &middot; {{ r.avg_pct }}% avg</span>
+          </div>
+          <div style="height:12px; background:var(--adm-surface-2); border:1px solid var(--adm-border);">
+            <div style="height:100%; width:{{ (100 * r.cnt / max_role_cnt)|round }}%; background:#1A1A1A;"></div>
+          </div>
+        </div>
+      {% else %}
+        <p style="color:var(--adm-muted); font-size:13px;">No role data yet.</p>
+      {% endfor %}
+    </div>
   </div>
 
-  <div class="adm-card">
-    <h2 style="margin:0 0 14px; font-size:1rem;">Most Chosen Companies</h2>
+  <div class="adm-card adm-card-hover">
+    <h2 class="adm-display" style="margin:0 0 6px; font-size:1.45rem; font-weight:400;">Most Chosen Companies</h2>
+    <p style="margin:0 0 14px; font-size:12px; color:var(--adm-muted);">Top target organizations among students</p>
     <table class="adm-table">
       <thead><tr><th>Company</th><th>Diagnostics</th><th>Avg Readiness</th></tr></thead>
       <tbody>
@@ -42,45 +45,45 @@
 </div>
 
 <div class="adm-grid-2">
-  <div class="adm-card">
-    <h2 style="margin:0 0 6px; font-size:1rem;">Topics Students Struggle With Most</h2>
-    <p style="margin:0 0 14px; font-size:12.5px; color:var(--adm-muted);">Ranked by weak + overconfident occurrences</p>
-    <table class="adm-table">
-      <thead><tr><th>Topic</th><th>Weak/Overconf</th><th>Total Tested</th><th>Avg Score</th></tr></thead>
-      <tbody>
-        {% for t in weak_topics %}
-          <tr>
-            <td><strong>{{ t.skill }}</strong></td>
-            <td><span class="adm-badge adm-badge-rose">{{ t.weak_cnt }}</span></td>
-            <td class="adm-mono">{{ t.total }}</td>
-            <td class="adm-mono">{{ t.avg_pct }}%</td>
-          </tr>
-        {% else %}
-          <tr><td colspan="4" style="color:var(--adm-muted);">No topic data yet.</td></tr>
-        {% endfor %}
-      </tbody>
-    </table>
+  <div class="adm-card adm-card-hover">
+    <h2 class="adm-display" style="margin:0 0 6px; font-size:1.45rem; font-weight:400;">Topics Students Struggle With Most</h2>
+    <p style="margin:0 0 16px; font-size:12.5px; color:var(--adm-muted);">Ranked by weak + overconfident occurrences</p>
+    <div style="display:grid; gap:12px;">
+      {% for t in weak_topics %}
+        <div>
+          <div style="display:flex; justify-content:space-between; font-size:13px; margin-bottom:5px;">
+            <strong>{{ t.skill }}</strong>
+            <span class="adm-mono" style="color:#9E3B33;">{{ t.weak_cnt }}/{{ t.total }} weak ({{ t.avg_pct }}% avg)</span>
+          </div>
+          <div style="height:12px; background:var(--adm-surface-2); border:1px solid var(--adm-border);">
+            <div style="height:100%; width:{{ (100 * t.weak_cnt / max_weak_cnt)|round }}%; background:#9E3B33;"></div>
+          </div>
+        </div>
+      {% else %}
+        <p style="color:var(--adm-muted); font-size:13px;">No topic data yet.</p>
+      {% endfor %}
+    </div>
   </div>
 
-  <div class="adm-card">
-    <h2 style="margin:0 0 6px; font-size:1rem;">Overconfidence Share</h2>
+  <div class="adm-card adm-card-hover">
+    <h2 class="adm-display" style="margin:0 0 6px; font-size:1.45rem; font-weight:400;">Overconfidence Share</h2>
     <p style="margin:0 0 16px; font-size:12.5px; color:var(--adm-muted);">Answers marked "High Confidence" that were actually incorrect</p>
     <div style="display:flex; align-items:baseline; gap:12px; margin-bottom:16px;">
-      <span class="adm-mono" style="font-size:2.4rem; font-weight:700; color:var(--adm-rose);">{{ overconf_pct }}%</span>
+      <span class="adm-display" style="font-size:3rem; color:#9E3B33;">{{ overconf_pct }}%</span>
       <span style="color:var(--adm-muted); font-size:13px;">of {{ total_answers }} total answers ({{ cal.high_wrong }} overconfident)</span>
     </div>
-    <div style="height:12px; background:var(--adm-bg); border-radius:999px; overflow:hidden; display:flex;">
+    <div style="height:16px; background:var(--adm-surface-2); border:1px solid var(--adm-border); overflow:hidden; display:flex;">
       {% set tot = total_answers if total_answers > 0 else 1 %}
-      <div style="width:{{ (100 * cal.high_right / tot)|round(1) }}%; background:var(--adm-emerald);" title="High Conf + Right"></div>
-      <div style="width:{{ (100 * cal.high_wrong / tot)|round(1) }}%; background:var(--adm-rose);" title="Overconfident"></div>
-      <div style="width:{{ (100 * cal.low_right / tot)|round(1) }}%; background:var(--adm-sky);" title="Low Conf + Right"></div>
-      <div style="width:{{ (100 * cal.low_wrong / tot)|round(1) }}%; background:#64748b;" title="Low Conf + Wrong"></div>
+      <div style="width:{{ (100 * cal.high_right / tot)|round(1) }}%; background:#2E6F56;" title="High Conf + Right"></div>
+      <div style="width:{{ (100 * cal.high_wrong / tot)|round(1) }}%; background:#9E3B33;" title="Overconfident"></div>
+      <div style="width:{{ (100 * cal.low_right / tot)|round(1) }}%; background:#2D5A7B;" title="Low Conf + Right"></div>
+      <div style="width:{{ (100 * cal.low_wrong / tot)|round(1) }}%; background:#6C6863;" title="Low Conf + Wrong"></div>
     </div>
-    <div style="display:flex; flex-wrap:wrap; gap:14px; margin-top:12px; font-size:12px; color:var(--adm-muted);">
-      <span><span style="color:var(--adm-emerald);">&#9632;</span> High+Right ({{ cal.high_right }})</span>
-      <span><span style="color:var(--adm-rose);">&#9632;</span> Overconfident ({{ cal.high_wrong }})</span>
-      <span><span style="color:var(--adm-sky);">&#9632;</span> Low+Right ({{ cal.low_right }})</span>
-      <span><span style="color:#64748b;">&#9632;</span> Low+Wrong ({{ cal.low_wrong }})</span>
+    <div style="display:flex; flex-wrap:wrap; gap:14px; margin-top:14px; font-size:12px; color:var(--adm-muted);">
+      <span><span style="color:#2E6F56;">&#9632;</span> High+Right ({{ cal.high_right }})</span>
+      <span><span style="color:#9E3B33;">&#9632;</span> Overconfident ({{ cal.high_wrong }})</span>
+      <span><span style="color:#2D5A7B;">&#9632;</span> Low+Right ({{ cal.low_right }})</span>
+      <span><span style="color:#6C6863;">&#9632;</span> Low+Wrong ({{ cal.low_wrong }})</span>
     </div>
   </div>
 </div>
