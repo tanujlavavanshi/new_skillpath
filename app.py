@@ -167,6 +167,20 @@ def log_ai_call(uid, action, model, status, latency_ms, error_msg=""):
         pass
 
 
+def parse_ai_json(text):
+    start_idx = text.find("{")
+    end_idx = text.rfind("}")
+    if start_idx == -1 or end_idx == -1:
+        raise ValueError("No JSON object in AI response")
+    raw = text[start_idx:end_idx + 1]
+    try:
+        return json.loads(raw)
+    except json.JSONDecodeError:
+        import re
+        cleaned = re.sub(r",\s*([}\]])", r"\1", raw)
+        return json.loads(cleaned)
+
+
 def ask_ai(prompt, search=False, action="general", uid=None):
     body = {"contents": [{"parts": [{"text": prompt}]}]}
     if search:
@@ -174,34 +188,40 @@ def ask_ai(prompt, search=False, action="general", uid=None):
     else:
         body["generationConfig"] = {"responseMimeType": "application/json"}
     primary_model = get_setting("gemini_model", MODEL) or MODEL
+    models = list(dict.fromkeys([
+        primary_model,
+        "gemini-3.5-flash-lite",
+        "gemini-3.5-flash",
+        "gemini-flash-latest",
+        "gemini-flash-lite-latest",
+    ]))
     last = ""
-    for model in dict.fromkeys([primary_model, "gemini-3.5-flash-lite", "gemini-flash-lite-latest"]):
-        for _ in range(2):
-            t0 = time.perf_counter()
-            try:
-                r = requests.post(
-                    f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
-                    headers={"x-goog-api-key": KEY},
-                    json=body,
-                    timeout=120,
-                )
-                latency_ms = int((time.perf_counter() - t0) * 1000)
-                if r.ok:
-                    text = "".join(p.get("text", "") for p in r.json()["candidates"][0]["content"]["parts"])
-                    parsed = json.loads(text[text.find("{"): text.rfind("}") + 1])
-                    log_ai_call(uid, action, model, "success", latency_ms)
-                    return parsed
-                last = f"{r.status_code}: {r.text[:200]}"
-                log_ai_call(uid, action, model, "error", latency_ms, last)
-                if r.status_code not in (429, 500, 503):
-                    raise RuntimeError(last)
-            except RuntimeError:
-                raise
-            except Exception as exc:
-                latency_ms = int((time.perf_counter() - t0) * 1000)
-                last = str(exc)[:200]
-                log_ai_call(uid, action, model, "error", latency_ms, last)
-            time.sleep(2)
+    for model in models:
+        t0 = time.perf_counter()
+        try:
+            r = requests.post(
+                f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
+                headers={"x-goog-api-key": KEY},
+                json=body,
+                timeout=25,
+            )
+            latency_ms = int((time.perf_counter() - t0) * 1000)
+            if r.ok:
+                text = "".join(p.get("text", "") for p in r.json()["candidates"][0]["content"]["parts"])
+                parsed = parse_ai_json(text)
+                log_ai_call(uid, action, model, "success", latency_ms)
+                return parsed
+            last = f"{r.status_code}: {r.text[:200]}"
+            log_ai_call(uid, action, model, "error", latency_ms, last)
+            if r.status_code not in (404, 429, 500, 503):
+                raise RuntimeError(last)
+        except RuntimeError:
+            raise
+        except Exception as exc:
+            latency_ms = int((time.perf_counter() - t0) * 1000)
+            last = str(exc)[:200]
+            log_ai_call(uid, action, model, "error", latency_ms, last)
+        time.sleep(0.5)
     raise RuntimeError(last)
 
 
@@ -273,18 +293,63 @@ def make_report(p, topics, score, uid=None):
         else "Only include well-known, stable URLs (official docs, MDN, freeCodeCamp, GeeksforGeeks, Coursera, YouTube channels)."
     )
     res = "; ".join(f"{t['skill']}: {t['pct']}% ({t['status']})" for t in topics)
-    return ask_ai(
-        f"""A candidate wants to become "{p['role']}" at "{p['company']}". Experience: {p['years']} years. Claimed skills: {', '.join(p['skills'])}.
+    try:
+        return ask_ai(
+            f"""A candidate wants to become "{p['role']}" at "{p['company']}". Experience: {p['years']} years. Claimed skills: {', '.join(p['skills'])}.
 Their test result was {score}% overall. Per topic: {res}. "overconfident" means they answered wrongly while sure.
 Be honest and specific. If you are unsure what this company wants, say so. {web}
 Break the "roadmap" into 5 to 6 sequential, bite-sized milestone phases (e.g. Week 1: Blind Spot Repair, Week 2: Core Concepts, Week 3: Applied Patterns, Week 4: Mini-Project / System Depth, Week 5: Speed & Edge Cases, Week 6: Mock Interviews), with 2 to 3 concrete tasks per phase.
 Return JSON only: {{"readiness_percent":0,"verdict":"one sentence","summary":"3 sentences","strengths":["..."],
 "missing_skills":[{{"skill":"","why":"","priority":"High"}}],"company_note":"what this company usually looks for in this role",
 "roadmap":[{{"phase":"Week 1","focus":"","tasks":["..."],"resources":[{{"title":"","url":""}}]}}],"interview_tips":["..."]}}""",
-        search=USE_SEARCH,
-        action="generate_report",
-        uid=uid,
-    )
+            search=USE_SEARCH,
+            action="generate_report",
+            uid=uid,
+        )
+    except Exception:
+        weak = [t for t in topics if t["status"] in ("weak", "overconfident")]
+        strong = [t["skill"] for t in topics if t["status"] == "strong"]
+        return {
+            "readiness_percent": score,
+            "verdict": f"You scored {score}% for {p['role']} at {p['company']}. Focus on repairing blind spots before interviewing.",
+            "summary": f"Your diagnostic evaluated {len(topics)} core topics for {p['role']}. "
+                       f"You demonstrated strength in {', '.join(strong) if strong else 'foundational concepts'}, "
+                       f"while {len(weak)} topic(s) need targeted revision.",
+            "strengths": strong or ["Completed full diagnostic assessment"],
+            "missing_skills": [
+                {
+                    "skill": t["skill"],
+                    "why": f"Scored {t['pct']}% ({t['status']}) during diagnostic.",
+                    "priority": "High" if t["status"] == "overconfident" else "Medium",
+                }
+                for t in weak
+            ],
+            "company_note": f"{p['company']} typically evaluates depth in core fundamentals, problem solving, and practical trade-offs for {p['role']}.",
+            "roadmap": [
+                {
+                    "phase": "Week 1: Blind Spot Repair",
+                    "focus": weak[0]["skill"] if weak else "Core Fundamentals",
+                    "tasks": [f"Review explanations for {t['skill']} in Answer Review" for t in weak[:2]] or ["Review missed questions"],
+                    "resources": [],
+                },
+                {
+                    "phase": "Week 2: Applied Practice",
+                    "focus": "Hands-on Drills",
+                    "tasks": ["Practice 5-10 targeted exercises on weak topics", "Use Blind-Spot Flashcards daily"],
+                    "resources": [],
+                },
+                {
+                    "phase": "Week 3: Mock & Calibration",
+                    "focus": "Confidence Alignment",
+                    "tasks": ["Take the Daily Revision Quiz", f"Retake the {p['role']} diagnostic"],
+                    "resources": [],
+                },
+            ],
+            "interview_tips": [
+                "Explain your reasoning step-by-step and state assumptions clearly.",
+                "Double-check edge cases when you feel highly confident.",
+            ],
+        }
 
 
 def live(url):
