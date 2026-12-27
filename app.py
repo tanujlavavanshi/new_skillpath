@@ -157,6 +157,9 @@ bootstrap_admin()
 
 
 # ---------------- STEP 2: the AI ----------------
+AI_HTTP = requests.Session()
+
+
 def log_ai_call(uid, action, model, status, latency_ms, error_msg=""):
     try:
         q(
@@ -199,7 +202,7 @@ def ask_ai(prompt, search=False, action="general", uid=None):
     for model in models:
         t0 = time.perf_counter()
         try:
-            r = requests.post(
+            r = AI_HTTP.post(
                 f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
                 headers={"x-goog-api-key": KEY},
                 json=body,
@@ -257,7 +260,7 @@ def make_test(p, uid=None):
         skills_lower = {s.strip().lower() for s in p.get("skills", [])}
         role_lower = (p.get("role") or "").strip().lower()
         for row in approved:
-            if len(reused) >= 4:
+            if len(reused) >= 10:
                 break
             sk = (row["skill"] or "").lower()
             rl = (row["role"] or "").lower()
@@ -273,7 +276,9 @@ def make_test(p, uid=None):
                 )
                 q("UPDATE question_bank SET times_used = times_used + 1 WHERE id=?", (row["id"],))
 
-    needed = max(1, 10 - len(reused))
+    needed = 10 - len(reused)
+    if needed <= 0:
+        return reused[:10]
     fresh = ask_ai(
         f"""You are a technical interviewer. Write {needed} multiple-choice questions to test a candidate for the role "{p['role']}" at "{p['company']}".
 The candidate says they know: {', '.join(p['skills'])}. Experience: {p['years']} years.
@@ -354,7 +359,7 @@ Return JSON only: {{"readiness_percent":0,"verdict":"one sentence","summary":"3 
 
 def live(url):
     try:
-        c = requests.head(url, timeout=5, allow_redirects=True, headers={"User-Agent": "Mozilla/5.0"}).status_code
+        c = requests.head(url, timeout=2, allow_redirects=True, headers={"User-Agent": "Mozilla/5.0"}).status_code
         return c < 400 or c in (403, 405, 429)
     except Exception:
         return False
